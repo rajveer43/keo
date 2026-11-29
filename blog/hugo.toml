@@ -1,10 +1,12 @@
 baseURL = 'https://rajveer43.github.io/keo/'
 locale = 'en-us'
-title = 'KEO Clustering Notes'
+title = 'KEO'
 disableKinds = ['taxonomy', 'term']
 
 [params]
-  description = 'Experiments with e-means, o-means and large-scale k-means.'
+  description = 'A reproducible benchmark of k-means, e-means and o-means on independent datasets.'
+  homeTitle = 'KEO: a reproducible benchmark of k-means, e-means and o-means'
+  tagline = 'Clustering benchmark'
   repo = 'https://github.com/rajveer43/keo'
   issues = 'https://github.com/rajveer43/keo/issues'
   pypi = 'https://pypi.org/project/keo/'

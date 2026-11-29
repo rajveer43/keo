@@ -1,19 +1,19 @@
 ---
 title: "Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation"
-description: "How incremental centroid updates and approximate nearest-centroid search can reduce the computational cost of clustering 1.18 million GloVe embeddings."
+description: "How incremental centroid updates and approximate nearest-centroid search can reduce the computational cost of clustering, tested on 1.18 million GloVe embeddings and three more datasets."
 date: 2026-11-29
 draft: false
 math: true
-tags: ["k-means", "clustering", "faiss", "benchmarking", "GloVe"]
+tags: ["k-means", "clustering", "faiss", "benchmarking", "GloVe", "NYTimes", "Fashion-MNIST", "GIST"]
 ---
 
 We set out to answer one question: **Can we obtain the clustering quality of 25 iterations of Lloyd's k-means algorithm using only around two passes over the dataset?**
 
-Our preliminary results suggest that this is possible for the GloVe-100 configuration we tested. More interestingly, our reconstruction of o-means achieves comparable clustering quality with substantially fewer distance computations than e-means at larger cluster counts.
+Our preliminary results suggest that this is possible on all four datasets we tested (GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960), though the number of passes needed varies from about 1.4 to 3.2. More interestingly, on GloVe-100 our reconstruction of o-means achieves comparable clustering quality with substantially fewer distance computations than e-means at larger cluster counts. That saving did not carry over to the other datasets (section 11).
 
 There are, however, important distinctions between reducing the number of passes, reducing computational work, and reducing actual wall-clock time. These are three different performance objectives, and our results provide evidence for each to varying degrees.
 
-In this post we explain the two algorithms, derive the computational costs, describe how we ran the benchmark, and separate what our data supports from what still needs validation.
+In this post we explain the two algorithms, derive the computational costs, describe how we ran the benchmark (in detail on GloVe-100, then repeated on three more datasets), and separate what our data supports from what still needs validation.
 
 ## 1. Why conventional k-means becomes expensive
 
@@ -1152,7 +1152,75 @@ The implementation mismatch must first be resolved.
 
 **Reproducibility lesson:** A mathematically similar implementation is not necessarily an experimentally equivalent implementation.
 
-## 11. What our experiment establishes — and what it does not
+## 11. Do the results hold on other datasets?
+
+Everything above uses GloVe-100. A result on one dataset says little about the next one, so after the GloVe run we repeated the same protocol on three more datasets. None of the four is in the evaluation lists of the e-means or o-means papers.
+
+### 11.1 What we ran
+
+| Dataset | Vectors (after cleaning) | d | k | n/k | Evaluation vectors (val / test) | Preprocessing | o-means setting (nlist / nprobe, nominal share of exact search) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GloVe-100 | 1,183,514 | 100 | 4,096; 16,384; 32,768 | 289; 72; 36 | 5,000 / 5,000 | L2-normalised | 32/16, 51%; 128/16, 13%; 256/24, 10% |
+| NYTimes-256 | 289,761 | 256 | 4,096; 16,384 | 71; 18 | 3,794 / 3,794 | L2-normalised | 32/16, 51%; 128/16, 13% |
+| Fashion-MNIST | 60,000 | 784 | 2,048 | 29 | 5,000 / 5,000 | none (Euclidean) | 64/12, 22% (`cell_size` 32) |
+| GIST-960 | 1,000,000 | 960 | 4,096 | 244 | 492 / 491 | none (Euclidean) | 32/12, 38% |
+
+All four come from ann-benchmarks and use the same budgets (1 to 12.8 passes for e-means and o-means, up to 25 iterations for Lloyd), three seeds and the same two e-means backends as the GloVe run. The runs finished with no failed cells.
+
+Some choices need stating:
+
+- **Fashion-MNIST o-means setting.** The default cell size of 128 would make o-means compare against every centroid at k = 2,048, so we set `cell_size` to 32 for this dataset. That is a deviation from the defaults.
+- **Cleaning.** NYTimes-256 had 239 all-zero training vectors, which we dropped before L2-normalisation, and 2,384 of its 10,000 queries also appeared in the training set and were removed. GIST-960 lost 17 of its 1,000 queries the same way and has only 983 left, so its test set (491 vectors) is small. Both NYTimes-256 and GIST-960 contain many exact duplicate training rows (about 41,000 and 17,000), which we kept.
+- **A dataset we dropped.** We also planned Last.fm (`lastfm-64-dot`), but its ann-benchmarks file has a 65th padding column added to turn dot-product search into a Euclidean problem, so every point lies on one sphere. Clustering it with L2 k-means would measure the padding, so we left it out.
+
+### 11.2 Cost to match Lloyd\@25
+
+The same quantity as in sections 6 and 7: the number of passes, and of full-scan equivalents, at which the median relative test MSE crosses 0 against Lloyd\@25. Median over 3 seeds.
+
+| Dataset | k | e-means (ours), passes | e-means (authors), passes | o-means, passes | e-means (ours), scans | o-means, scans |
+| --- | --- | --- | --- | --- | --- | --- |
+| GloVe-100 | 4,096 | 1.93 | 2.11 | 1.96 | 1.92 | 1.10 |
+| GloVe-100 | 16,384 | 1.91 | 1.71 | 1.82 | 1.90 | 0.26 |
+| GloVe-100 | 32,768 | 1.78 | 1.47 | 1.44 | 1.77 | 0.14 |
+| NYTimes-256 | 4,096 | 1.98 | 1.91 | 2.27 | 1.91 | 1.54 |
+| NYTimes-256 | 16,384 | 3.19 | 3.10 | 4.69 | 3.04 | 2.24 |
+| Fashion-MNIST | 2,048 | 1.74 | 1.36 | 1.62† | 1.72 | 0.41† |
+| GIST-960 | 4,096 | 2.54 | 2.46 | 1.90 | 2.49 | 1.05 |
+
+† In one of the three seeds, o-means was already below Lloyd\@25 at the smallest budget (1 pass). That seed counts as 1 pass, an upper bound, which pulls the median down.
+
+### 11.3 What carries over and what does not
+
+**e-means reaches Lloyd\@25 quality in far fewer than 25 passes on every dataset.** The range is 1.4 to 3.2 passes. This is the part of the GloVe result that held up.
+
+**How many passes it needs depends on the dataset.** GloVe needed 1.5 to 2.1, GIST-960 about 2.5, and NYTimes-256 at k = 16,384 needed 3.1 to 3.2, the highest of any run. We do not know why. NYTimes-256 is the smallest of the large-k cases (n/k = 18) and has many duplicate rows, but we have not tested either as the cause.
+
+**Our implementation tracks the authors' closely.** The two differ by 0.07 to 0.38 passes on the new datasets (0.18 to 0.31 on GloVe), and neither is consistently better.
+
+**The o-means saving does not generalise.** The large saving was specific to GloVe at k ≥ 16,384, where o-means needed 0.26 and 0.14 full scans against 1.90 and 1.77 for e-means. Elsewhere the ratio of o-means to e-means scans was:
+
+| Dataset, k | o-means scans ÷ e-means scans |
+| --- | --- |
+| GloVe-100, 32,768 | 0.08 |
+| GloVe-100, 16,384 | 0.14 |
+| Fashion-MNIST, 2,048 | 0.24 |
+| GIST-960, 4,096 | 0.42 |
+| GloVe-100, 4,096 | 0.57 |
+| NYTimes-256, 16,384 | 0.74 |
+| NYTimes-256, 4,096 | 0.81 |
+
+NYTimes-256 at k = 16,384 is the instructive case. It has the same nominal setting as GloVe at k = 16,384 (128 cells, 16 probed, 13% of an exact search), yet o-means needed 4.69 passes against 3.19 for e-means, and the work it actually did was much higher than nominal. At 2 passes it compared against about 30% of the centroids, against 15% on GloVe, and it missed the true nearest centroid for about 8% of points against about 3% on GloVe. So on this dataset the index is both less selective and less accurate. We have not isolated the reason; uneven cell sizes on clumpy data is a hypothesis, not a finding.
+
+**The parity gate fails again.** Our e-means and the authors' agree within 0.70% at integer pass counts (worst case NYTimes-256, k = 16,384, 5 passes), which is looser than the 0.26% on GloVe, and differ by up to 1.95% at the fractional budgets 1.5 and 12.8 (Fashion-MNIST). The target was 0.5%. At the median over seeds, the fractional budgets exceed it on Fashion-MNIST (1.1% and 1.8%) and NYTimes-256 at k = 16,384 (1.2% and 1.8%), as on GloVe-100 at k = 32,768, but not on GIST-960 or NYTimes-256 at k = 4,096. The pattern matches the fractional-pass schedule difference described in section 10.3, which we still have not isolated by experiment. On GIST-960 the two agree within 0.64% at every budget.
+
+### 11.4 What this still does not show
+
+- **Dataset and k are confounded.** Each dataset was run at different k, n and d, so we cannot say whether a difference comes from the data or from the operating point.
+- **Three seeds and one machine.** There are no significance tests, and all timings were taken on a CPU laptop.
+- **Still the reconstruction.** Every o-means number is for our reconstruction with mostly default settings, not for the authors' implementation.
+- **All four are image or text-derived vectors.** We have not tested other kinds of data, such as physics event features.
+
+## 12. What our experiment establishes — and what it does not
 
 The most valuable part of this benchmark is not simply the reported speedup.
 
@@ -1160,32 +1228,33 @@ It is that we can state its limitations explicitly.
 
 A rigorous technical interpretation should separate demonstrated results from open questions.
 
-### 11.1 What our experiment supports
+### 12.1 What our experiment supports
 
 Our measurements support the following observations:
 
-1. e-means can achieve the Lloyd\@25 reference quality in approximately 1.5–2.1 passes in the tested configurations (about 1.5 for the authors' implementation at k = 32,768, and about 1.8–1.9 for ours).
-2. The reconstructed o-means implementation achieves similar quality in approximately 1.4–2.0 passes.
-3. Reconstructed o-means substantially reduces distance-computation work at \(k=16,384\) and \(k=32,768\).
+1. e-means can achieve the Lloyd\@25 reference quality in approximately 1.4–3.2 passes across the four datasets. On GloVe-100 it took about 1.5–2.1 (about 1.5 for the authors' implementation at k = 32,768, and about 1.8–1.9 for ours); on NYTimes-256 at k = 16,384 it took about 3.1–3.2.
+2. The reconstructed o-means implementation achieves similar quality in approximately 1.4–2.0 passes on GloVe-100, and in 1.4–4.7 passes across all four datasets.
+3. Reconstructed o-means substantially reduces distance-computation work on GloVe-100 at \(k=16,384\) and \(k=32,768\), and moderately on Fashion-MNIST and GIST-960. On NYTimes-256 the reduction is small (0.74–0.81 of e-means' work).
 4. Index maintenance introduces measurable overhead, particularly at smaller cluster counts.
-5. Our e-means implementation agrees reasonably well with the authors' implementation at integer pass counts.
+5. Our e-means implementation agrees reasonably well with the authors' implementation at integer pass counts (within 0.26% on GloVe-100 and within 0.70% on the other datasets).
 6. Within our own code, e-means reaches Lloyd\@25 quality far sooner than Lloyd does (about 17.8 seconds at 2 passes against about 266 seconds at k = 16,384). Our CPU timings for o-means are not representative of its intended GPU design, so we draw no speed conclusion from them.
 
-### 11.2 What remains unverified
+### 12.2 What remains unverified
 
 | Limitation                          | Why it matters                                              |
 | ----------------------------------- | ----------------------------------------------------------- |
 | Only three seeds                    | Insufficient for strong statistical conclusions             |
-| One dataset                         | Cannot establish performance across embedding distributions |
+| Four datasets, all ann-benchmarks   | Image and text-derived vectors only; other kinds of data are untested |
+| Dataset and k vary together         | A difference between datasets cannot be put down to the data alone |
 | CPU-only o-means reconstruction     | Does not establish GPU performance                          |
 | No official o-means run             | Reconstruction may differ from the intended algorithm       |
 | Fractional-pass mismatch            | Weakens some convergence comparisons                        |
 | No ablation studies                 | Cannot isolate the contribution of individual components    |
 | Uncontrolled thermals               | Reduces confidence in precise timing comparisons            |
-| No smaller dataset tiers            | Cannot establish scaling behavior with dataset size         |
+| No smaller dataset tiers            | Cannot establish scaling behavior with dataset size (GloVe-100 ran at full size only) |
 | No statistical significance testing | Small differences may reflect random variation              |
 
-### 11.3 An important question about the baseline
+### 12.3 An important question about the baseline
 
 The reference is Lloyd k-means after 25 iterations, not necessarily the globally optimal clustering solution.
 
@@ -1201,11 +1270,11 @@ It establishes only that it achieved a lower measured objective than the chosen 
 
 This distinction is important when presenting the results to a research audience.
 
-## 12. Further experiments that would strengthen the findings
+## 13. Further experiments that would strengthen the findings
 
 There are several experiments that would substantially improve the scientific strength of this work.
 
-### 12.1 Increase the number of random seeds
+### 13.1 Increase the number of random seeds
 
 The immediate next step should be increasing the seed count from three to at least ten.
 
@@ -1219,7 +1288,7 @@ For every configuration, report:
 
 This would help establish whether the observed improvements are robust to initialization.
 
-### 12.2 Resolve fractional-pass scheduling
+### 13.2 Resolve fractional-pass scheduling
 
 The next priority is to ensure that our and the authors' e-means implementations process equivalent numbers of observations.
 
@@ -1234,7 +1303,7 @@ Specifically:
 
 Until this is resolved, fractional-pass parity results should remain provisional.
 
-### 12.3 Run smaller dataset tiers
+### 13.3 Run smaller dataset tiers
 
 The current experiment uses the full 1.18-million-vector dataset.
 
@@ -1242,7 +1311,7 @@ Smaller dataset sizes should be evaluated to understand how the algorithms scale
 
 This is particularly important because index maintenance may have different relative costs at different dataset sizes.
 
-### 12.4 Perform o-means ablations
+### 13.4 Perform o-means ablations
 
 The current o-means results use library-default settings.
 
@@ -1258,7 +1327,7 @@ A proper ablation study should investigate:
 
 This would reveal which design choices contribute most to the observed improvement.
 
-### 12.5 Benchmark on GPUs
+### 13.5 Benchmark on GPUs
 
 The most important systems-level follow-up is a GPU comparison.
 
@@ -1290,23 +1359,18 @@ $$
 
 The distinction matters because algorithmic efficiency and hardware execution efficiency are not interchangeable.
 
-### 12.6 Evaluate on other embedding datasets
+### 13.6 Evaluate on more kinds of data
 
-GloVe is a useful starting point, but modern embedding systems operate on substantially different distributions.
+Section 11 added NYTimes-256, Fashion-MNIST and GIST-960. Still untested:
 
-Further evaluation should include:
-
-- SIFT descriptors.
-- Image embeddings.
-- Sentence embeddings.
-- Modern transformer representations.
+- Sentence embeddings and modern transformer representations.
 - Multimodal embeddings.
+- Particle-physics datasets (for example HIGGS and top-quark tagging jets), which have a very different geometry from embeddings. These need a converter and a documented feature-standardisation choice first.
+- A look at the NYTimes-256 behaviour in section 11.3, which we have not explained.
 
-A particularly useful experiment would involve Fashion-MNIST or another image dataset where the resulting clusters can be inspected visually.
+A particularly useful experiment would use an image dataset where the resulting clusters can be inspected visually.
 
-This would provide an additional qualitative perspective on clustering behavior.
-
-## 13. Reproduce it
+## 14. Reproduce it
 
 From the repository root:
 
@@ -1317,11 +1381,21 @@ uv run keo run main_glove_tierB              # k = 4,096 and 32,768
 uv run keo figures main_glove --theme both   # figures and the CSV behind each one
 ```
 
+The three extra datasets of section 11 run the same way:
+
+```
+uv run keo download nytimes256
+uv run keo download fashionmnist784
+uv run keo download gist960
+scripts/run_benchmarks.sh                    # runs all three, resumable
+python scripts/cross_dataset_table.py        # the table of section 11.2
+```
+
 Seeds 0, 1 and 2 are set in the experiment config files, and `uv.lock` pins the Python dependencies.
 
 We ran everything on an Apple M4 (10 logical CPUs, 24 GB), CPU only, with Python 3.12.9, torch 2.15.0, faiss-cpu 1.16.0 and keo 0.1.4. Timings were taken with some background applications open, so treat them as indicative.
 
-## 14. Conclusion: Two different optimization strategies, one clustering problem
+## 15. Conclusion: Two different optimization strategies, one clustering problem
 
 Our experiment looks at two complementary ways to improve large-scale k-means clustering.
 
@@ -1342,15 +1416,15 @@ The two approaches therefore attack different parts of the computational problem
 
 **Shared objective:** achieve a competitive clustering solution with less computational work.
 
-The most interesting result is at \(k=16,384\), where the reconstructed o-means implementation matches Lloyd\@25 with approximately 0.26 full-scan equivalents, compared with approximately 1.90 for e-means.
+On GloVe-100 at \(k=16,384\), the reconstructed o-means implementation matches Lloyd\@25 with approximately 0.26 full-scan equivalents, compared with approximately 1.90 for e-means. That is a substantial reduction in distance-computation work.
 
-That is a substantial reduction in distance-computation work.
+The three further datasets tell us how far that result travels. e-means keeps its advantage everywhere: 1.4 to 3.2 passes against Lloyd's 25. The o-means saving does not: it is large on GloVe-100 at larger k, moderate on Fashion-MNIST and GIST-960, and small on NYTimes-256 (2.24 scans against 3.04 at k = 16,384), where the index was both less selective and less accurate. The GloVe-100 figure is therefore the best case we measured, not a typical one.
 
-However, the results should remain preliminary.
+The results should remain preliminary.
 
-We have not run the authors' o-means, we used only three seeds, and fractional-pass scheduling differences affect some comparisons.
+We have not run the authors' o-means, we used only three seeds, the parity gate between our e-means and the authors' fails at fractional pass counts on three of the four datasets (GloVe-100, NYTimes-256 at k = 16,384 and Fashion-MNIST), and dataset and k vary together. We also have not explained the NYTimes-256 behaviour.
 
-Our next step is not a broader speedup claim; it is to resolve these implementation differences, increase the statistical coverage, and validate the approach on additional datasets and GPU hardware.
+Our next step is not a broader speedup claim; it is to resolve these implementation differences, understand where the o-means index stops helping, increase the statistical coverage, and test other kinds of data and GPU hardware.
 
 The broader engineering lesson is that large-scale clustering performance is not determined by the distance calculation alone.
 

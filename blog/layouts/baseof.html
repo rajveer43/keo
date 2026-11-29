@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
+  <title>{{ if .IsHome }}{{ site.Params.homeTitle }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
   <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
   <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="stylesheet" href="{{ (resources.Get "css/main.css" | minify | fingerprint).RelPermalink }}">
@@ -22,7 +22,7 @@
 </head>
 <body class="{{ if .IsHome }}home{{ end }}">
   <header class="site">
-    <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Title }}<span class="sub">{{ site.Params.tagline }}</span></a>
     <nav aria-label="Main">
       {{ $page := . }}
       {{ range site.Menus.main }}

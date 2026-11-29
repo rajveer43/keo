@@ -1,47 +1,51 @@
-# Every number on the landing page lives here and is copied from
-#   results/main_glove/tables/epochs_to_match_lloyd25.csv  (rows: "all budgets", median over 3 seeds)
-# Context for all of it: GloVe-100 (1,183,514 vectors), Apple M4 CPU, 3 seeds (run tiers A and B only).
-context: "GloVe-100, Apple M4 CPU, 3 seeds, preliminary"
+# Every number on the landing page lives here. Source: results/cross_dataset/tables/match_lloyd25.csv
+# (made by scripts/cross_dataset_table.py from results/main_glove and results/bench_*), median over 3 seeds.
+# Parity numbers: reference vs official e-means test MSE, results/main_glove/RUN_SUMMARY.md and results/bench_*.
+context: "4 datasets, Apple M4 CPU, 3 seeds each, preliminary"
 target: "Lloyd's k-means after 25 iterations (Lloyd@25)"
 
-# "passes" = epochs_to_L25_med; "scans" = ops_to_L25_med (distance computations / (n x k))
+datasets:
+  - "GloVe-100 (1.18M vectors, d = 100)"
+  - "NYTimes-256 (290k, d = 256)"
+  - "Fashion-MNIST (60k, d = 784)"
+  - "GIST-960 (1M, d = 960)"
+
+# passes = budget at which relative test MSE crosses 0; scans = distance computations / (n x k)
 table:
-  - algo: "e-means (ours)"
-    passes: ["1.93", "1.91", "1.78"]      # emeans,reference,all budgets
-    scans:  ["1.92", "1.90", "1.77"]      # ops_to_L25_med, same rows
-  - algo: "e-means (authors)"
-    passes: ["2.11", "1.71", "1.47"]      # emeans,official,all budgets
-    scans:  ["2.11", "1.71", "1.47"]
-  - algo: "o-means (our reconstruction)"
-    passes: ["1.96", "1.82", "1.44"]      # omeans,reference,all budgets
-    scans:  ["1.10", "0.26", "0.14"]
-ks: ["4,096", "16,384", "32,768"]
+  - {dataset: "GloVe-100",     k: "4,096",  e_ours: "1.93", e_auth: "2.11", o_passes: "1.96", e_scans: "1.92", o_scans: "1.10"}
+  - {dataset: "GloVe-100",     k: "16,384", e_ours: "1.91", e_auth: "1.71", o_passes: "1.82", e_scans: "1.90", o_scans: "0.26"}
+  - {dataset: "GloVe-100",     k: "32,768", e_ours: "1.78", e_auth: "1.47", o_passes: "1.44", e_scans: "1.77", o_scans: "0.14"}
+  - {dataset: "NYTimes-256",   k: "4,096",  e_ours: "1.98", e_auth: "1.91", o_passes: "2.27", e_scans: "1.91", o_scans: "1.54"}
+  - {dataset: "NYTimes-256",   k: "16,384", e_ours: "3.19", e_auth: "3.10", o_passes: "4.69", e_scans: "3.04", o_scans: "2.24"}
+  - {dataset: "Fashion-MNIST", k: "2,048",  e_ours: "1.74", e_auth: "1.36", o_passes: "1.62", e_scans: "1.72", o_scans: "0.41", note: "One of 3 seeds was already below Lloyd@25 at the smallest budget (1 pass); that seed counts as 1 pass."}
+  - {dataset: "GIST-960",      k: "4,096",  e_ours: "2.54", e_auth: "2.46", o_passes: "1.90", e_scans: "2.49", o_scans: "1.05"}
 
 tiles:
-  - value: "1.91"
+  - value: "1.4 to 3.2"
     unit: "passes"
-    text: "for our e-means to match Lloyd@25 at k = 16,384. Lloyd itself used 25."
-    source: "epochs_to_match_lloyd25.csv: 16384,emeans,reference,all budgets"
+    text: "for e-means to match Lloyd@25 across all four datasets. Lloyd itself used 25. The number needed varies by dataset."
+    source: "match_lloyd25.csv, e-means rows (ours and authors')"
   - value: "0.26"
     unit: "full scans"
-    text: "for our o-means reconstruction to match Lloyd@25 at k = 16,384, against 1.90 for e-means."
-    source: "16384,omeans,reference,all budgets (ops_to_L25_med 0.2567); e-means 1.9002"
-  - value: "0.14"
+    text: "for our o-means reconstruction on GloVe-100 at k = 16,384, against 1.90 for e-means."
+    source: "glove100,16384,omeans,reference (scans_med 0.2567); e-means 1.9002"
+  - value: "2.24"
     unit: "full scans"
-    text: "for our o-means reconstruction at k = 32,768, against 1.77 for e-means."
-    source: "32768,omeans,reference,all budgets (ops_to_L25_med 0.1448); e-means 1.7712"
-  - value: "1.10"
+    text: "for o-means on NYTimes-256 at k = 16,384, against 3.04 for e-means. The big GloVe saving did not carry over."
+    source: "nytimes256,16384,omeans,reference (scans_med 2.24); e-means 3.04"
+  - value: "1.05"
     unit: "full scans"
-    text: "for o-means at k = 4,096: no saving over e-means there. The approximation is weak at small k."
-    source: "4096,omeans,reference,all budgets (ops_to_L25_med 1.0993)"
+    text: "for o-means on GIST-960 at k = 4,096, against 2.49 for e-means. A moderate saving at a small k."
+    source: "gist960,4096,omeans,reference; e-means 2.49"
   - value: "Failed"
     unit: "parity gate"
-    text: "Our e-means and the authors' differ by up to 0.94% test MSE at fractional pass budgets (k = 32,768, 12.8 passes). They agree within 0.26% at integer budgets."
-    source: "results/main_glove/RUN_SUMMARY.md section 4, Phase 5 gate detail"
+    text: "Our e-means and the authors' differ by up to 1.95% test MSE at fractional pass budgets (Fashion-MNIST) and up to 0.70% at integer budgets (NYTimes-256), against a 0.5% target."
+    source: "reference vs official e-means, all four datasets; RUN_SUMMARY.md section 4 for GloVe"
     warn: true
 
 caveats:
   - "o-means is our reconstruction. The paper is unreleased and the authors' code was not available."
-  - "One dataset (GloVe-100), one machine (Apple M4, CPU only), 3 seeds. No significance tests."
-  - "Only the full dataset (1.18 million vectors) was run, with k = 4,096, 16,384 and 32,768 clusters. Smaller subsets and more seeds are not done yet."
+  - "Four datasets, one machine (Apple M4, CPU only), 3 seeds each. No significance tests."
+  - "k and the dataset size differ between datasets, so a difference between datasets cannot be put down to the data alone."
   - "Costs are counted in distance computations. CPU wall-clock times are indicative only."
+  - "We have not yet found out why o-means saves so little on NYTimes-256."

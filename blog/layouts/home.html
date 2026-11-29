@@ -7,7 +7,7 @@
   <img class="logo" src="{{ "logo.svg" | relURL }}" alt="KEO logo" width="360" height="120">
   <h1>KEO</h1>
   <p class="tagline">A reproducible evaluation of k-means, e-means and o-means on independent datasets.</p>
-  <p class="status"><span class="badge">Preliminary</span> Results so far use all 1.18 million GloVe-100 vectors and 3 random seeds.</p>
+  <p class="status"><span class="badge">Preliminary</span> Results so far cover four datasets, with 3 random seeds each.</p>
   <p class="cta">
     {{ with $latest }}<a class="btn primary" href="{{ .RelPermalink }}">Read the blog post</a>{{ end }}
     <a class="btn" href="{{ $p.repo }}">GitHub</a>
@@ -17,7 +17,7 @@
 
 <section>
   <h2>The question</h2>
-  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. Neither evaluated GloVe-100. <strong>Do the reported improvements generalize to a dataset that was not used to develop or tune them?</strong></p>
+  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. None of our four test datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960) is in either paper's evaluation list. <strong>Do the reported improvements generalize to datasets that were not used to develop or tune them?</strong></p>
   <p>KEO runs all three algorithms under one protocol: the same data, initialization, metrics and result store. Every result records which implementation produced it.</p>
 </section>
 
@@ -50,16 +50,17 @@
   </div>
 
   <h3>Cost to match Lloyd@25</h3>
-  <p class="muted">Passes over the data, and full-scan equivalents (distance computations ÷ n×k, index upkeep included).</p>
+  <p class="muted">Passes over the data, and full-scan equivalents (distance computations ÷ n×k, index upkeep included). Lower is better.</p>
   <div class="scroll"><table class="findings">
-    <thead><tr><th rowspan="2">Algorithm</th><th colspan="3">Passes</th><th colspan="3">Full scans</th></tr>
-      <tr>{{ range $f.ks }}<th>k = {{ . }}</th>{{ end }}{{ range $f.ks }}<th>k = {{ . }}</th>{{ end }}</tr></thead>
+    <thead><tr><th rowspan="2">Dataset</th><th rowspan="2">k</th><th colspan="3">Passes</th><th colspan="2">Full scans</th></tr>
+      <tr><th>e-means (ours)</th><th>e-means (authors)</th><th>o-means</th><th>e-means (ours)</th><th>o-means</th></tr></thead>
     <tbody>
     {{ range $f.table }}
-      <tr><td>{{ .algo }}</td>{{ range .passes }}<td>{{ . }}</td>{{ end }}{{ range .scans }}<td>{{ . }}</td>{{ end }}</tr>
+      <tr><td>{{ .dataset }}</td><td>{{ .k }}</td><td>{{ .e_ours }}</td><td>{{ .e_auth }}</td><td>{{ .o_passes }}</td><td>{{ .e_scans }}</td><td>{{ .o_scans }}{{ with .note }}<sup title="{{ . }}">†</sup>{{ end }}</td></tr>
     {{ end }}
     </tbody>
   </table></div>
+  <p class="muted">† One of 3 seeds was already below Lloyd@25 at the smallest budget (1 pass) and counts as 1 pass.</p>
 
   <h3>Read this before quoting any of it</h3>
   <ul>{{ range $f.caveats }}<li>{{ . }}</li>{{ end }}</ul>

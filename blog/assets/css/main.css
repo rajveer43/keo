@@ -49,8 +49,8 @@ footer.site{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 .tile .unit{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
 .tile.warn{border-color:#c0392b}.tile.warn .big{color:#c0392b}
 .scroll{overflow-x:auto}
-table.findings{display:table;width:100%;min-width:34rem;text-align:center}
-table.findings td:first-child{text-align:left}
+table.findings{display:table;width:100%;min-width:40rem;text-align:center}
+table.findings td:first-child,table.findings td:nth-child(2){text-align:left}
 a.feature{display:block;border:1px solid var(--line);border-radius:8px;padding:1rem 1.2rem;text-decoration:none;color:var(--fg)}
 a.feature:hover{border-color:var(--accent)}
 a.feature strong{display:block;font-size:1.15rem}
@@ -63,3 +63,7 @@ a.feature em{color:var(--accent);font-style:normal;font-size:.9rem}
 .theme-toggle{margin-left:auto;background:none;border:1px solid var(--line);border-radius:6px;color:var(--muted);cursor:pointer;font:inherit;font-size:.85rem;line-height:1;padding:.3rem .55rem}
 .theme-toggle:hover{color:var(--fg);border-color:var(--accent)}
 header.site .theme-toggle{font-weight:400}
+
+header.site .brand{font-size:1.15rem;letter-spacing:.02em}
+header.site .brand .sub{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:.6rem;letter-spacing:0}
+@media (max-width:30rem){header.site .brand .sub{display:none}}
