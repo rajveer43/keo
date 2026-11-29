@@ -1,0 +1,11 @@
+{{ define "main" }}
+<h1>{{ site.Title }}</h1>
+<p class="lede">{{ site.Params.description }}</p>
+<ul class="posts">
+{{ range site.RegularPages.ByDate.Reverse }}
+  <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>
+    <time>{{ .Date.Format "2 Jan 2006" }}</time>
+    <p>{{ .Description }}</p></li>
+{{ end }}
+</ul>
+{{ end }}

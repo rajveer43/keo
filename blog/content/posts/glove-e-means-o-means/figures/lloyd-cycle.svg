@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-label="Lloyd's k-means alternates an assignment step and a centroid update step until convergence or the iteration budget is reached.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#445"/></marker></defs>
+  <rect width="760" height="250" rx="12" fill="#f6f7f9"/>
+  <g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" fill="#1d2024" text-anchor="middle">
+    <rect x="40" y="55" width="280" height="100" rx="10" fill="#e8f0fe" stroke="#1a5fb4" stroke-width="2"/>
+    <text x="180" y="88" font-size="18" font-weight="700">1. Assignment step</text>
+    <text x="180" y="114" font-size="14">Assign every point to its</text>
+    <text x="180" y="134" font-size="14">nearest centroid (n × k distances)</text>
+    <rect x="440" y="55" width="280" height="100" rx="10" fill="#e9f7ef" stroke="#1e8449" stroke-width="2"/>
+    <text x="580" y="88" font-size="18" font-weight="700">2. Update step</text>
+    <text x="580" y="114" font-size="14">Move each centroid to the mean</text>
+    <text x="580" y="134" font-size="14">of the points assigned to it</text>
+    <path d="M320 90 H440" stroke="#445" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+    <path d="M580 155 V205 H180 V155" stroke="#445" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+    <text x="380" y="198" font-size="14" fill="#445" style="paint-order:stroke" stroke="#f6f7f9" stroke-width="6">repeat until converged or the iteration budget is used</text>
+    <text x="380" y="32" font-size="15" fill="#445">One pass over the data = one assignment step</text>
+  </g>
+</svg>

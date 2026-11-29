@@ -23,3 +23,4 @@ results/**/rows/
 results/cache/
 RELEASING.md
 
+results/**/logs/

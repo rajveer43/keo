@@ -4,6 +4,11 @@ All notable changes to KEO are recorded here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Phase 7 experiment configs: `configs/experiments/main_glove.yaml` (full grid) and per-tier files `main_glove_tier{A,B,C,D}.yaml`.
+- `results/main_glove/RUN_SUMMARY.md`: factual summary of the Tier A–B run (preliminary, 3 seeds, CPU).
+
 ## [0.1.4]
 
 ### Added

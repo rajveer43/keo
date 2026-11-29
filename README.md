@@ -248,7 +248,7 @@ KEO is under active development. The experimental infrastructure and core algori
 | 3–4 | e-means and o-means reference implementations | Complete |
 | 5 | Official implementation adapters | Complete |
 | 6 | Result storage, resumable execution, figure generation | Complete |
-| 7 | Full benchmark grid | Not started |
+| 7 | Full benchmark grid | In progress: Tiers A–B complete (full GloVe-100, k = 4,096 / 16,384 / 32,768, 3 seeds, 252 cells); Tiers C–D and seeds 3–9 not run |
 | 8 | Analysis and report generation | Not started |
 | 9 | Ablations, scaling-law transfer, secondary experiments | Not started |
 | 10 | Hardening and packaging | Not started |

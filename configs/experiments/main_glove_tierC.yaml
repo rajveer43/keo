@@ -1,0 +1,22 @@
+# Phase 7 Track A main run on GloVe-100 (CPU, Apple M4). TIER C: n in {300k, 1M}, all k with n/k >= 8 (n ascending: 300k first).
+# All tier files share name `main_glove` -> one result store (results/main_glove); cell ids are content hashes
+# (dataset, n, k, algorithm spec, budget, seed), so tiers and added seeds never recompute finished cells.
+# train_eval_subset is NOT part of the cell id: keep it identical in every tier file (200000, fixed seed).
+# Reference e-means/o-means set recipe=official explicitly (A52). o-means: library defaults (cell_size 128, nlist/nprobe by k rule),
+#   k=4096 -> nlist 32/nprobe 16 (nominal 51 % of exact: weak approximation), k=16384 -> 128/16 (13 %), k=32768 -> 256/24 (10 %).
+# Official Lloyd runs only the Lloyd@25 budget (quality parity + wall-clock at 25; the iteration curve comes from the reference backend).
+name: main_glove
+dataset: glove100
+n: [300000, 1000000]
+k: [4096, 16384, 32768]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: 200000
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: lloyd,  backend: official,  budgets: [25]}
+  - {algo: emeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}
+  - {algo: omeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}   # unavailable on CPU/this machine -> skipped.json

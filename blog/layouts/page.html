@@ -1,0 +1,9 @@
+{{ define "main" }}
+<article>
+  <h1>{{ .Title }}</h1>
+  <p class="meta"><time>{{ .Date.Format "2 Jan 2006" }}</time> · {{ .ReadingTime }} min read</p>
+  {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
+  {{ if gt .WordCount 1200 }}<details class="toc"><summary>Contents</summary>{{ .TableOfContents }}</details>{{ end }}
+  {{ .Content }}
+</article>
+{{ end }}
