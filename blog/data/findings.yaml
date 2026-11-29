@@ -1,0 +1,47 @@
+# Every number on the landing page lives here and is copied from
+#   results/main_glove/tables/epochs_to_match_lloyd25.csv  (rows: "all budgets", median over 3 seeds)
+# Context for all of it: GloVe-100 (1,183,514 vectors), Apple M4 CPU, 3 seeds (run tiers A and B only).
+context: "GloVe-100, Apple M4 CPU, 3 seeds, preliminary"
+target: "Lloyd's k-means after 25 iterations (Lloyd@25)"
+
+# "passes" = epochs_to_L25_med; "scans" = ops_to_L25_med (distance computations / (n x k))
+table:
+  - algo: "e-means (ours)"
+    passes: ["1.93", "1.91", "1.78"]      # emeans,reference,all budgets
+    scans:  ["1.92", "1.90", "1.77"]      # ops_to_L25_med, same rows
+  - algo: "e-means (authors)"
+    passes: ["2.11", "1.71", "1.47"]      # emeans,official,all budgets
+    scans:  ["2.11", "1.71", "1.47"]
+  - algo: "o-means (our reconstruction)"
+    passes: ["1.96", "1.82", "1.44"]      # omeans,reference,all budgets
+    scans:  ["1.10", "0.26", "0.14"]
+ks: ["4,096", "16,384", "32,768"]
+
+tiles:
+  - value: "1.91"
+    unit: "passes"
+    text: "for our e-means to match Lloyd@25 at k = 16,384. Lloyd itself used 25."
+    source: "epochs_to_match_lloyd25.csv: 16384,emeans,reference,all budgets"
+  - value: "0.26"
+    unit: "full scans"
+    text: "for our o-means reconstruction to match Lloyd@25 at k = 16,384, against 1.90 for e-means."
+    source: "16384,omeans,reference,all budgets (ops_to_L25_med 0.2567); e-means 1.9002"
+  - value: "0.14"
+    unit: "full scans"
+    text: "for our o-means reconstruction at k = 32,768, against 1.77 for e-means."
+    source: "32768,omeans,reference,all budgets (ops_to_L25_med 0.1448); e-means 1.7712"
+  - value: "1.10"
+    unit: "full scans"
+    text: "for o-means at k = 4,096: no saving over e-means there. The approximation is weak at small k."
+    source: "4096,omeans,reference,all budgets (ops_to_L25_med 1.0993)"
+  - value: "Failed"
+    unit: "parity gate"
+    text: "Our e-means and the authors' differ by up to 0.94% test MSE at fractional pass budgets (k = 32,768, 12.8 passes). They agree within 0.26% at integer budgets."
+    source: "results/main_glove/RUN_SUMMARY.md section 4, Phase 5 gate detail"
+    warn: true
+
+caveats:
+  - "o-means is our reconstruction. The paper is unreleased and the authors' code was not available."
+  - "One dataset (GloVe-100), one machine (Apple M4, CPU only), 3 seeds. No significance tests."
+  - "Only the full dataset (1.18 million vectors) was run, with k = 4,096, 16,384 and 32,768 clusters. Smaller subsets and more seeds are not done yet."
+  - "Costs are counted in distance computations. CPU wall-clock times are indicative only."

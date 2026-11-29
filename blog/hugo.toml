@@ -6,6 +6,34 @@ disableKinds = ['taxonomy', 'term']
 [params]
   description = 'Experiments with e-means, o-means and large-scale k-means.'
   repo = 'https://github.com/rajveer43/keo'
+  issues = 'https://github.com/rajveer43/keo/issues'
+  pypi = 'https://pypi.org/project/keo/'
+  doi = '10.5281/zenodo.24273473'
+  version = '0.1.4'
+  license = 'MIT'
+  author = 'Rajveer Rathod'
+
+[[menus.main]]
+  name = 'Home'
+  pageRef = '/'
+  weight = 10
+
+[[menus.main]]
+  name = 'Blog'
+  pageRef = '/blog'
+  weight = 20
+  [menus.main.params]
+    section = 'posts'
+
+[[menus.main]]
+  name = 'GitHub'
+  url = 'https://github.com/rajveer43/keo'
+  weight = 30
+
+[[menus.main]]
+  name = 'PyPI'
+  url = 'https://pypi.org/project/keo/'
+  weight = 40
 
 [markup]
   [markup.goldmark]

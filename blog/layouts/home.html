@@ -1,11 +1,110 @@
 {{ define "main" }}
-<h1>{{ site.Title }}</h1>
-<p class="lede">{{ site.Params.description }}</p>
-<ul class="posts">
-{{ range site.RegularPages.ByDate.Reverse }}
-  <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>
+{{ $p := site.Params }}
+{{ $f := hugo.Data.findings }}
+{{ $latest := index (site.RegularPages.ByDate.Reverse) 0 }}
+
+<section class="hero">
+  <img class="logo" src="{{ "logo.svg" | relURL }}" alt="KEO logo" width="360" height="120">
+  <h1>KEO</h1>
+  <p class="tagline">A reproducible evaluation of k-means, e-means and o-means on independent datasets.</p>
+  <p class="status"><span class="badge">Preliminary</span> Results so far use all 1.18 million GloVe-100 vectors and 3 random seeds.</p>
+  <p class="cta">
+    {{ with $latest }}<a class="btn primary" href="{{ .RelPermalink }}">Read the blog post</a>{{ end }}
+    <a class="btn" href="{{ $p.repo }}">GitHub</a>
+    <a class="btn" href="{{ $p.pypi }}">PyPI</a>
+  </p>
+</section>
+
+<section>
+  <h2>The question</h2>
+  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. Neither evaluated GloVe-100. <strong>Do the reported improvements generalize to a dataset that was not used to develop or tune them?</strong></p>
+  <p>KEO runs all three algorithms under one protocol: the same data, initialization, metrics and result store. Every result records which implementation produced it.</p>
+</section>
+
+<section>
+  <h2>The three algorithms</h2>
+  <div class="cards">
+    <div class="card"><h3><span class="k k1">K</span> k-means</h3>
+      <p>Lloyd's algorithm with exact assignment and centroid updates. The baseline.</p>
+      <p class="ref">Lloyd (1982)</p></div>
+    <div class="card"><h3><span class="k k2">E</span> e-means</h3>
+      <p>Mini-batch k-means with EMA updates, cosine step scheduling, scaling laws and dead-cluster revival.</p>
+      <p class="ref">Bessa et al. (2026) · <a href="https://arxiv.org/abs/2611.09501">arXiv</a></p></div>
+    <div class="card"><h3><span class="k k3">O</span> o-means</h3>
+      <p>e-means with a two-level inverted-file index over the centroids, so assignment compares against far fewer of them.</p>
+      <p class="ref">Bajaj, Nupur, Garg (2026) · project page only</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>What we found so far</h2>
+  <p class="muted">Target: {{ $f.target }}. {{ $f.context }}. Medians over 3 seeds.</p>
+  <div class="tiles">
+    {{ range $f.tiles }}
+    <div class="tile{{ if .warn }} warn{{ end }}" title="{{ .source }}">
+      <div class="big">{{ .value }}</div>
+      <div class="unit">{{ .unit }}</div>
+      <p>{{ .text }}</p>
+    </div>
+    {{ end }}
+  </div>
+
+  <h3>Cost to match Lloyd@25</h3>
+  <p class="muted">Passes over the data, and full-scan equivalents (distance computations ÷ n×k, index upkeep included).</p>
+  <div class="scroll"><table class="findings">
+    <thead><tr><th rowspan="2">Algorithm</th><th colspan="3">Passes</th><th colspan="3">Full scans</th></tr>
+      <tr>{{ range $f.ks }}<th>k = {{ . }}</th>{{ end }}{{ range $f.ks }}<th>k = {{ . }}</th>{{ end }}</tr></thead>
+    <tbody>
+    {{ range $f.table }}
+      <tr><td>{{ .algo }}</td>{{ range .passes }}<td>{{ . }}</td>{{ end }}{{ range .scans }}<td>{{ . }}</td>{{ end }}</tr>
+    {{ end }}
+    </tbody>
+  </table></div>
+
+  <h3>Read this before quoting any of it</h3>
+  <ul>{{ range $f.caveats }}<li>{{ . }}</li>{{ end }}</ul>
+</section>
+
+{{ with $latest }}
+<section>
+  <h2>Featured post</h2>
+  <a class="feature" href="{{ .RelPermalink }}">
+    <strong>{{ .Title }}</strong>
     <time>{{ .Date.Format "2 Jan 2006" }}</time>
-    <p>{{ .Description }}</p></li>
+    <span>{{ .Description }}</span>
+    <em>{{ .ReadingTime }} min read &rarr;</em>
+  </a>
+  <p><a href="{{ "blog/" | relURL }}">All posts</a></p>
+</section>
 {{ end }}
-</ul>
+
+<section>
+  <h2>Quick start</h2>
+  <pre><code>pip install keo
+
+keo download glove100   # ~460 MB, SHA-256 verified
+keo smoke               # end-to-end check, about 10 seconds
+keo figures smoke</code></pre>
+  <p class="muted">Python 3.8 to 3.14. Current release: keo {{ $p.version }}.</p>
+</section>
+
+<section>
+  <h2>Reproduce the GloVe results</h2>
+  <pre><code>git clone {{ $p.repo }}.git &amp;&amp; cd keo
+uv sync
+bash scripts/run_main_glove.sh</code></pre>
+  <p>The script runs the full-dataset experiments from the repository root. Configs are in <a href="{{ $p.repo }}/tree/main/configs/experiments">configs/experiments</a>, the run summary is <a href="{{ $p.repo }}/blob/main/results/main_glove/RUN_SUMMARY.md">results/main_glove/RUN_SUMMARY.md</a>, and the script is <a href="{{ $p.repo }}/blob/main/scripts/run_main_glove.sh">scripts/run_main_glove.sh</a>.</p>
+</section>
+
+<section>
+  <h2>Cite</h2>
+  <pre><code>@software{keo,
+  author = {Rathod, Rajveer},
+  title  = {KEO: a reproducible benchmark of k-means, e-means and o-means},
+  doi    = {{ $p.doi }},
+  url    = {{ $p.repo }},
+  license = {{ $p.license }}
+}</code></pre>
+  <p class="muted">Metadata also in <a href="{{ $p.repo }}/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+</section>
 {{ end }}

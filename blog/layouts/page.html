@@ -1,5 +1,6 @@
 {{ define "main" }}
 <article>
+  <p class="back"><a href="{{ site.Home.RelPermalink }}">&larr; Back to KEO</a></p>
   <h1>{{ .Title }}</h1>
   <p class="meta"><time>{{ .Date.Format "2 Jan 2006" }}</time> · {{ .ReadingTime }} min read</p>
   {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
