@@ -69,6 +69,7 @@ Notes:
 - Held-out queries are deduplicated against the training set, then split into validation and test halves with a fixed seed. NYTimes-256 lost 239 all-zero training vectors and 2,384 of its 10,000 queries this way; GIST-960 has only 1,000 queries, so its test set is small.
 - Last.fm (`lastfm-64-dot`) was considered and dropped: its ANN-Benchmarks file has a padding column that turns dot-product search into a Euclidean problem, so L2 k-means would measure the padding.
 - Each dataset is downloaded automatically and verified using a SHA-256 checksum recorded on the first download (ANN-Benchmarks publishes none).
+- Particle-physics and other tabular datasets (CSV, Parquet, plain HDF5 arrays) can be converted with `python scripts/convert_physics_dataset.py SOURCE --out data/<name>/<name>.hdf5`. The converter does a seeded train/test split and pads or truncates variable-length jets to a fixed width. A dataset YAML with `source.type: local` and `standardize: true` then z-scores each feature using the training rows only. These are feature vectors, not embeddings, so their results are reported separately (`docs/ASSUMPTIONS.md` A59, A60). No physics dataset has been run yet.
 
 ## Installation
 
