@@ -5,7 +5,8 @@ abstract: >-
   KEO compares k-means (Lloyd), e-means and o-means, three large-scale
   clustering algorithms, under one protocol, one set of metrics and one result
   store, and tests whether the headline claims of the e-means and o-means
-  papers hold on a dataset neither paper evaluated (GloVe-100).
+  papers hold on datasets neither paper evaluated (GloVe-100, NYTimes-256,
+  Fashion-MNIST and GIST-960).
 type: software
 authors:
   - family-names: "Rathod"

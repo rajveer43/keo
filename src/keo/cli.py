@@ -97,7 +97,7 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         typer.echo(json.dumps(prep.report, indent=2, default=str))
         return
     r = prep.report
-    typer.echo(f"dataset          : {cfg.name}  (normalize={cfg.normalize})")
+    typer.echo(f"dataset          : {cfg.name}  (normalize={cfg.normalize}, standardize={cfg.standardize})")
     typer.echo(f"raw train/eval   : {r['train_shape']} / {r['eval_shape']}")
     for split in ("train", "eval"):
         s = r[f"raw_norm_stats_{split}"]
@@ -113,6 +113,12 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
     )
     if cfg.normalize:
         typer.echo(f"zero-norm rows dropped: {r['zero_norm_dropped']}")
+    if cfg.standardize:
+        st = r["standardizer"]
+        typer.echo(
+            f"standardised     : z-score fitted on train, {st['n_features']} features, "
+            f"{st['n_constant_features']} constant (left at 0)"
+        )
     s = r["sizes"]
     typer.echo(f"split sizes      : train={s['train']} val={s['val']} test={s['test']}")
 

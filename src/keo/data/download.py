@@ -86,6 +86,15 @@ def download(cfg: DatasetConfig, force: bool = False, quiet: bool = False) -> Do
     out_dir.mkdir(parents=True, exist_ok=True)
     final = dataset_file(cfg)
 
+    if cfg.source.type == "local":  # produced by scripts/convert_physics_dataset.py; nothing to fetch
+        ok, msg = verify_file(cfg, final)
+        if not ok:
+            raise DownloadError(
+                f"{cfg.name} is a local dataset ({msg}). Build {final} with "
+                f"`python scripts/convert_physics_dataset.py ... --out {final}` first."
+            )
+        return DownloadResult(final, sha256_file(final), final.stat().st_size, bool(cfg.source.sha256), False)
+
     if final.is_file() and not force:
         ok, msg = verify_file(cfg, final)
         if ok:

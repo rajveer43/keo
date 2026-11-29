@@ -86,6 +86,19 @@ def l2_normalize(X: np.ndarray, eps: float = 0.0) -> tuple[np.ndarray, np.ndarra
     return out, mask
 
 
+def fit_standardizer(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per-feature mean and scale (population std, float64). Zero-variance features get scale 1 (they become 0)."""
+    X64 = X.astype(np.float64)
+    mean = X64.mean(axis=0)
+    std = X64.std(axis=0)
+    std[std == 0.0] = 1.0
+    return mean, std
+
+
+def apply_standardizer(X: np.ndarray, mean: np.ndarray, std: np.ndarray) -> np.ndarray:
+    return ((X.astype(np.float64) - mean) / std).astype(np.float32)
+
+
 # ---------------------------------------------------------------- splitting
 def split_val_test(n: int, val_fraction: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
@@ -143,6 +156,20 @@ def prepare(cfg: DatasetConfig) -> Prepared:
         eval_, m_ev = l2_normalize(eval_raw)
         rep["zero_norm_dropped"] = {"train": int((~m_tr).sum()), "eval": int((~m_ev).sum())}
         train, eval_ = train[m_tr], eval_[m_ev]
+
+    rep["standardize"] = cfg.standardize
+    if cfg.standardize:
+        # Fitted on the training rows only, so no validation/test information leaks into the transform.
+        mean, std = fit_standardizer(train)
+        n_const = int((train.astype(np.float64).std(axis=0) == 0.0).sum())
+        train, eval_ = apply_standardizer(train, mean, std), apply_standardizer(eval_, mean, std)
+        rep["standardizer"] = {
+            "fitted_on": "train",
+            "n_features": int(mean.shape[0]),
+            "n_constant_features": n_const,
+            "raw_mean_min_max": [float(mean.min()), float(mean.max())],
+            "raw_std_min_max": [float(std.min()), float(std.max())],
+        }
 
     val_idx, test_idx = split_val_test(eval_.shape[0], cfg.split.val_fraction, cfg.split.seed)
     val, test = eval_[val_idx], eval_[test_idx]

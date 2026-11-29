@@ -11,7 +11,7 @@ disableKinds = ['taxonomy', 'term']
   issues = 'https://github.com/rajveer43/keo/issues'
   pypi = 'https://pypi.org/project/keo/'
   doi = '10.5281/zenodo.24273473'
-  version = '0.1.4'
+  version = '0.1.5'
   license = 'MIT'
   author = 'Rajveer Rathod'
 

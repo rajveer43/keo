@@ -4,10 +4,23 @@ All notable changes to KEO are recorded here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.5]
+
 ### Added
 
+- Three more datasets from ANN-Benchmarks: `nytimes256`, `fashionmnist784` and `gist960`, with SHA-256 pinned configs and experiment configs `bench_nytimes256`, `bench_fashionmnist784` and `bench_gist960` (same protocol and budgets as the GloVe-100 run, 3 seeds). `keo download <name>` fetches them; GIST-960 alone is 3.8 GB.
+- Dataset converter for tabular and particle-physics data: `keo.data.convert` and `scripts/convert_physics_dataset.py` read CSV, Parquet or plain HDF5 arrays and write the `train` / `test` HDF5 layout with a seeded split. Non-finite rows are dropped and counted, and list-valued columns (jet constituents) are padded or truncated to a fixed length.
+- `standardize: true` dataset option: per-feature z-score fitted on the training rows only, reported by `keo data-info`. It cannot be combined with `normalize`.
+- `source.type: local` for datasets produced by the converter. `keo download` verifies the file's size and SHA-256 instead of fetching it.
+- `scripts/cross_dataset_table.py` builds the cross-dataset "cost to match Lloyd@25" table; `scripts/run_benchmarks.sh` runs the three new experiments.
+- A project website (Hugo, GitHub Pages) with the blog post, and a light/dark theme toggle.
 - Phase 7 experiment configs: `configs/experiments/main_glove.yaml` (full grid) and per-tier files `main_glove_tier{A,B,C,D}.yaml`.
 - `results/main_glove/RUN_SUMMARY.md`: factual summary of the Tier A–B run (preliminary, 3 seeds, CPU).
+
+### Changed
+
+- The README, citation metadata and blog post describe results on four datasets instead of one. The results are preliminary (3 seeds, one machine, our own o-means reconstruction).
+- No algorithm behaviour changed.
 
 ## [0.1.4]
 

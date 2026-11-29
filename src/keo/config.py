@@ -21,7 +21,7 @@ class ConfigError(ValueError):
 @dataclass(frozen=True)
 class SourceConfig:
     type: str
-    url: str
+    url: str  # empty for type == "local"
     filename: str
     format: str
     train_key: str
@@ -45,6 +45,7 @@ class DatasetConfig:
     n_train: int
     n_eval: int
     normalize: bool = True
+    standardize: bool = False  # per-feature z-score, fitted on train only (tabular / jet features, A37)
     split: SplitConfig = field(default_factory=SplitConfig)
     k_grid: tuple[int, ...] = ()
     n_subset_grid: tuple[int | None, ...] = ()
@@ -59,13 +60,14 @@ def _require(d: dict[str, Any], key: str, where: str) -> Any:
 
 def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetConfig:
     src_raw = _require(raw, "source", where)
-    if src_raw.get("type") != "url":
-        raise ConfigError(f"{where}: only source.type == 'url' is supported, got {src_raw.get('type')!r}")
+    src_type = src_raw.get("type")
+    if src_type not in {"url", "local"}:
+        raise ConfigError(f"{where}: source.type must be 'url' or 'local', got {src_type!r}")
     if src_raw.get("format") != "hdf5":
         raise ConfigError(f"{where}: only source.format == 'hdf5' is supported, got {src_raw.get('format')!r}")
     source = SourceConfig(
         type=src_raw["type"],
-        url=_require(src_raw, "url", where),
+        url=_require(src_raw, "url", where) if src_type == "url" else str(src_raw.get("url") or ""),
         filename=_require(src_raw, "filename", where),
         format=src_raw["format"],
         train_key=_require(src_raw, "train_key", where),
@@ -80,6 +82,10 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
     )
     if not 0.0 < split.val_fraction < 1.0:
         raise ConfigError(f"{where}: split.val_fraction must be in (0,1)")
+    normalize = bool(raw.get("normalize", True))
+    standardize = bool(raw.get("standardize", False))
+    if normalize and standardize:
+        raise ConfigError(f"{where}: normalize and standardize are mutually exclusive; set normalize: false")
     return DatasetConfig(
         name=_require(raw, "name", where),
         description=str(raw.get("description", "")),
@@ -87,7 +93,8 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
         d=int(_require(raw, "d", where)),
         n_train=int(_require(raw, "n_train", where)),
         n_eval=int(_require(raw, "n_eval", where)),
-        normalize=bool(raw.get("normalize", True)),
+        normalize=normalize,
+        standardize=standardize,
         split=split,
         k_grid=tuple(int(k) for k in raw.get("k_grid", [])),
         n_subset_grid=tuple(None if n is None else int(n) for n in raw.get("n_subset_grid", [])),
