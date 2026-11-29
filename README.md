@@ -11,10 +11,13 @@
   <a href="https://github.com/rajveer43/keo/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/rajveer43/keo/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/rajveer43/keo/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/pypi/l/keo"></a>
   <a href="https://doi.org/10.5281/zenodo.24273473"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24273473.svg"></a>
+  <a href="https://rajveer43.github.io/keo/"><img alt="Website" src="https://img.shields.io/badge/website-rajveer43.github.io%2Fkeo-1a5fb4?logo=githubpages&logoColor=white"></a>
   <img alt="Developed on Apple Silicon" src="https://img.shields.io/badge/developed%20on-Apple%20Silicon-lightgrey?logo=apple&logoColor=white">
 </p>
 
 **A reproducible evaluation of k-means, e-means, and o-means on an independent dataset.**
+
+**Website and blog: <https://rajveer43.github.io/keo/>**. Results so far, plus the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
 
 KEO is an experimental benchmarking framework for evaluating three large-scale clustering algorithms under a unified experimental protocol. It provides consistent implementations, evaluation metrics, experiment tracking, and result generation to investigate whether the performance improvements reported by recent e-means and o-means research generalize to datasets outside their original evaluations.
 
