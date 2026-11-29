@@ -15,9 +15,9 @@
   <img alt="Developed on Apple Silicon" src="https://img.shields.io/badge/developed%20on-Apple%20Silicon-lightgrey?logo=apple&logoColor=white">
 </p>
 
-**A reproducible evaluation of k-means, e-means, and o-means on an independent dataset.**
+**A reproducible evaluation of k-means, e-means, and o-means on independent datasets.**
 
-**Website and blog: <https://rajveer43.github.io/keo/>**. Results so far, plus the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
+**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four datasets, plus the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
 
 KEO is an experimental benchmarking framework for evaluating three large-scale clustering algorithms under a unified experimental protocol. It provides consistent implementations, evaluation metrics, experiment tracking, and result generation to investigate whether the performance improvements reported by recent e-means and o-means research generalize to datasets outside their original evaluations.
 
@@ -31,7 +31,7 @@ Recent work has proposed improvements to traditional k-means clustering:
 - **e-means:** A mini-batch approach using exponential moving average updates and adaptive optimization strategies, reported to achieve comparable clustering quality in substantially fewer epochs.
 - **o-means:** An extension of e-means that uses an inverted-file index over centroids to reduce assignment costs as the number of clusters increases.
 
-KEO evaluates these approaches using the same dataset, initialization, evaluation metrics, and experiment-tracking infrastructure.
+KEO evaluates these approaches using the same datasets, initialization, evaluation metrics, and experiment-tracking infrastructure.
 
 | Algorithm | Approach | Reference |
 |---|---|---|
@@ -52,26 +52,23 @@ Specifically, KEO investigates:
 - How clustering quality, computational cost, and cluster stability change across experimental configurations.
 - Under what conditions these algorithms fail to deliver their expected improvements.
 
-## Dataset
+## Datasets
 
-### GloVe-100
+KEO evaluates four datasets from [ANN-Benchmarks](https://ann-benchmarks.com/). None of them appears in the evaluation dataset lists of the e-means or o-means papers, based on the papers and project materials examined for this study.
 
-KEO currently uses the GloVe-100 dataset from [ANN-Benchmarks](https://ann-benchmarks.com/).
+| Dataset | Config name | Vectors (after cleaning) | Dimensions | Evaluation queries (val / test) | Preprocessing | Source file |
+|---|---|---|---|---|---|---|
+| GloVe-100 | `glove100` | 1,183,514 | 100 | 5,000 / 5,000 | L2 normalization | `glove-100-angular` |
+| NYTimes-256 | `nytimes256` | 289,761 | 256 | 3,794 / 3,794 | L2 normalization | `nytimes-256-angular` |
+| Fashion-MNIST | `fashionmnist784` | 60,000 | 784 | 5,000 / 5,000 | none (Euclidean) | `fashion-mnist-784-euclidean` |
+| GIST-960 | `gist960` | 1,000,000 | 960 | 492 / 491 | none (Euclidean) | `gist-960-euclidean` |
 
-| Property | Value |
-|---|---|
-| Dataset | GloVe-100 |
-| Number of vectors | 1,183,514 |
-| Dimensions | 100 |
-| Query vectors | 10,000 |
-| Source | ANN-Benchmarks |
-| Configuration | `glove-100-angular` |
-| Preprocessing | L2 normalization |
-| Integrity verification | SHA-256 checksum |
+Notes:
 
-The dataset was selected because it does not appear in the evaluation dataset lists of either the e-means or o-means papers, based on the papers and project materials examined for this study.
-
-The dataset is downloaded automatically and verified using its SHA-256 checksum.
+- GloVe-100 is the primary dataset and was run first, at three values of k (4,096 / 16,384 / 32,768). The other three were run afterwards with the same protocol: NYTimes-256 at k = 4,096 and 16,384, Fashion-MNIST at k = 2,048 and GIST-960 at k = 4,096.
+- Held-out queries are deduplicated against the training set, then split into validation and test halves with a fixed seed. NYTimes-256 lost 239 all-zero training vectors and 2,384 of its 10,000 queries this way; GIST-960 has only 1,000 queries, so its test set is small.
+- Last.fm (`lastfm-64-dot`) was considered and dropped: its ANN-Benchmarks file has a padding column that turns dot-product search into a Euclidean problem, so L2 k-means would measure the padding.
+- Each dataset is downloaded automatically and verified using a SHA-256 checksum recorded on the first download (ANN-Benchmarks publishes none).
 
 ## Installation
 
@@ -106,6 +103,9 @@ Run your first experiment:
 ```bash
 # Download the GloVe-100 dataset (~460 MB)
 keo download glove100
+
+# The other datasets: nytimes256, fashionmnist784, gist960 (GIST alone is 3.8 GB)
+keo list-datasets
 
 # Run an end-to-end smoke test
 keo smoke
@@ -251,7 +251,7 @@ KEO is under active development. The experimental infrastructure and core algori
 | 3–4 | e-means and o-means reference implementations | Complete |
 | 5 | Official implementation adapters | Complete |
 | 6 | Result storage, resumable execution, figure generation | Complete |
-| 7 | Full benchmark grid | In progress: Tiers A–B complete (full GloVe-100, k = 4,096 / 16,384 / 32,768, 3 seeds, 252 cells); Tiers C–D and seeds 3–9 not run |
+| 7 | Full benchmark grid | In progress: GloVe-100 at full size (k = 4,096 / 16,384 / 32,768, 3 seeds, 252 cells) and NYTimes-256, Fashion-MNIST and GIST-960 at full size (3 seeds, 336 cells) are complete; GloVe-100 subsets (n = 100k to 1M) and seeds 3–9 not run |
 | 8 | Analysis and report generation | Not started |
 | 9 | Ablations, scaling-law transfer, secondary experiments | Not started |
 | 10 | Hardening and packaging | Not started |
@@ -267,11 +267,20 @@ KEO is under active development. The experimental infrastructure and core algori
 
 On GloVe subsets, the reference e-means implementation matches the official implementation within approximately 0.2% on held-out error.
 
-The remaining difference is suspected to be related to remainder-batch handling, but this has not yet been isolated.
+In the full runs, the two agree within 0.26% on GloVe-100 and within 0.70% on the other datasets at integer pass budgets. At fractional budgets (1.5 and 12.8 passes) they differ by up to 1.95%, so the 0.5% parity target is not met there on GloVe-100, NYTimes-256 (k = 16,384) or Fashion-MNIST. The suspected cause is a difference in the fractional-pass schedule, plus the remainder rows the reference drops from every epoch, but this has not been isolated by an experiment.
 
-**Important: No benchmark conclusions are claimed yet.**
+### Preliminary results
 
-Results currently available in `results/smoke/` are based on two repetitions at `k = 512`. They validate the experimental pipeline and should not be interpreted as answers to the research question.
+Median over 3 seeds, GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960, Apple M4 CPU:
+
+- e-means reaches the quality of 25 Lloyd iterations in about 1.4 to 3.2 passes over the data. The number needed depends on the dataset (NYTimes-256 at k = 16,384 needed about 3.1 to 3.2).
+- o-means (our reconstruction) needs far fewer distance computations on GloVe-100 at larger k (0.26 full scans at k = 16,384 and 0.14 at k = 32,768, against 1.90 and 1.77 for e-means), a moderate amount on Fashion-MNIST and GIST-960, and little on NYTimes-256 (2.24 against 3.04 scans at k = 16,384). The reason for the NYTimes-256 result is not yet known.
+
+The full table and discussion are in the [blog post](https://rajveer43.github.io/keo/posts/glove-e-means-o-means/) (section 11) and in `results/cross_dataset/tables/match_lloyd25.csv`.
+
+**Important: these are preliminary results, not benchmark conclusions.** There are three seeds per configuration, no significance tests, one machine, and the o-means numbers are for our reconstruction. Dataset size, dimension and k differ between datasets, so a difference between datasets cannot be put down to the data alone.
+
+Results in `results/smoke/` are based on two repetitions at `k = 512`. They validate the experimental pipeline and should not be interpreted as answers to the research question.
 
 ## Limitations
 
@@ -293,11 +302,11 @@ Index maintenance in o-means may have different performance characteristics on G
 
 **4. Dataset coverage**
 
-The current evaluation uses only GloVe-100. Results may not generalize to other datasets, dimensionalities, or data distributions.
+The current evaluation uses four ANN-Benchmarks datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960), all image or text-derived vectors. Results may not generalize to other kinds of data, such as sentence or multimodal embeddings or particle-physics features. Evaluating further datasets is tracked in the [issue tracker](https://github.com/rajveer43/keo/issues/14).
 
 **5. Dataset novelty**
 
-The claim that GloVe-100 is an independent evaluation dataset is bounded to the dataset lists examined in the two papers. It is not a claim that the dataset has never been used in previous clustering research.
+The claim that these datasets are independent is bounded to the dataset lists examined in the two papers. It is not a claim that they have never been used in previous clustering research. GIST-960 is a different dataset from the SIFT descriptors used in the e-means paper, but both are image descriptors.
 
 ## Repository structure
 
@@ -312,8 +321,10 @@ keo/
 │       ├── metrics/      # Evaluation metrics and operation counting
 │       ├── analysis/     # Figure generation and analysis
 │       └── data/         # Download, verification, preparation
+├── scripts/              # Benchmark runners and the cross-dataset table
 ├── tests/                # Unit and phase-gate tests
 ├── results/              # Experiment outputs
+├── blog/                 # Hugo site (landing page and blog post)
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
@@ -353,7 +364,7 @@ If you use KEO in your work, please cite it using [CITATION.cff](CITATION.cff) o
 
 KEO is released under the [MIT License](https://github.com/rajveer43/keo/blob/main/LICENSE).
 
-The GloVe vectors are not redistributed with the package. They are downloaded from ANN-Benchmarks and remain subject to their respective terms.
+The datasets are not redistributed with the package. They are downloaded from ANN-Benchmarks and remain subject to their respective terms.
 
 ---
 
