@@ -1,0 +1,23 @@
+# Independent-dataset check (not in the e-means or o-means evaluation lists, see README).
+name: nytimes256
+description: NYTimes bag-of-words embeddings (ann-benchmarks, angular)
+source:
+  type: url
+  url: http://ann-benchmarks.com/nytimes-256-angular.hdf5
+  filename: nytimes-256-angular.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  # Trust-on-first-use: ann-benchmarks publishes no checksum. Pin after the first download (docs/ASSUMPTIONS.md A31).
+  sha256: "6ad5d2cde6d6a6f21528d541901304ebfd40885d6ce6afae37bccbe278254a93"
+  expected_bytes: 315208288
+d: 256
+n_train: 290000
+n_eval: 10000
+normalize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [4096, 16384]
+n_subset_grid: [null]
+min_points_per_cluster: 8

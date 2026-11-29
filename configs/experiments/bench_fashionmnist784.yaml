@@ -1,0 +1,19 @@
+# Independent-dataset check on fashionmnist784 (CPU, Apple M4). Same protocol and budgets as main_glove (Tiers A/B).
+# Reference e-means/o-means use recipe=official (A52). o-means: library defaults unless noted below.
+# Official Lloyd runs only the Lloyd@25 budget; official o-means is unavailable here and lands in skipped.json.
+# train_eval_subset affects only the train-MSE column and is not part of the cell id.
+name: bench_fashionmnist784
+dataset: fashionmnist784
+n: [null]
+k: [2048]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: null
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 32}}
+  - {algo: lloyd,  backend: official,  budgets: [25]}
+  - {algo: emeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}
+  - {algo: omeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}

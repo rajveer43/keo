@@ -1,0 +1,23 @@
+# Independent-dataset check (not in the e-means or o-means evaluation lists, see README).
+name: gist960
+description: GIST image descriptors (ann-benchmarks, euclidean)
+source:
+  type: url
+  url: http://ann-benchmarks.com/gist-960-euclidean.hdf5
+  filename: gist-960-euclidean.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  # Trust-on-first-use: ann-benchmarks publishes no checksum. Pin after the first download (docs/ASSUMPTIONS.md A31).
+  sha256: "8e95831936bfdbfa0a56086942e2cf98cd703517c67f985914183eb4cdbf026a"
+  expected_bytes: 3844648288
+d: 960
+n_train: 1000000
+n_eval: 1000
+normalize: false
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8

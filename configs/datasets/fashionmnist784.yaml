@@ -1,0 +1,23 @@
+# Independent-dataset check (not in the e-means or o-means evaluation lists, see README).
+name: fashionmnist784
+description: Fashion-MNIST pixels (ann-benchmarks, euclidean)
+source:
+  type: url
+  url: http://ann-benchmarks.com/fashion-mnist-784-euclidean.hdf5
+  filename: fashion-mnist-784-euclidean.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  # Trust-on-first-use: ann-benchmarks publishes no checksum. Pin after the first download (docs/ASSUMPTIONS.md A31).
+  sha256: "7f24e5122b71346346686a6ea80e08d9145b9c020f9f2db4c4c799dfcfc96a07"
+  expected_bytes: 227528288
+d: 784
+n_train: 60000
+n_eval: 10000
+normalize: false
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [2048]
+n_subset_grid: [null]
+min_points_per_cluster: 8
