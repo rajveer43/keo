@@ -1,0 +1,29 @@
+# HIGGS (UCI #280, Baldi et al. 2014): 11M simulated collision events, 28 features (21 low-level kinematic, 7 high-level).
+# These are tabular features, not embeddings: report separately from the embedding datasets (docs/ASSUMPTIONS.md A59).
+# Built from OpenML dataset 45570 (the full 11M-row UCI HIGGS as Parquet; the UCI server cannot resume downloads).
+# First rows were checked against UCI's HIGGS.csv.gz. Raw file: higgs_openml45570.pq, 891,780,414 bytes,
+# SHA-256 12cd8b69bb15d2eede61002777354d9991aebb9746d3f0330aedf4edaa708b17.
+# Rebuild: python scripts/convert_physics_dataset.py <raw>.pq --out data/higgs28/higgs28.hdf5 --exclude Target --test-fraction 0.002 --seed 0
+# The label column is dropped. 0.2 % of the rows (22,000) are held out; prepare() splits them 11,000 val / 11,000 test.
+# Features are z-scored with train-only statistics (A60), so every feature has the same weight in the L2 distance.
+name: higgs28
+description: HIGGS 28 kinematic features, z-scored (UCI / OpenML 45570)
+source:
+  type: local
+  filename: higgs28.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  sha256: "bea208c9511c6eaa4c26afe6575b0be3c1962fb2946ff502fd2f26adb3b1db83"
+  expected_bytes: 1232006144
+d: 28
+n_train: 10978000
+n_eval: 22000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8
