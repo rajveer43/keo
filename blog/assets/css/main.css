@@ -67,3 +67,9 @@ header.site .theme-toggle{font-weight:400}
 header.site .brand{font-size:1.15rem;letter-spacing:.02em}
 header.site .brand .sub{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:.6rem;letter-spacing:0}
 @media (max-width:30rem){header.site .brand .sub{display:none}}
+
+/* video figure */
+figure.video { margin: 1.5rem 0; }
+figure.video video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line, rgba(127,127,127,.3)); background: #f2f4f6; }
+figure.video figcaption { margin-top: .6rem; font-size: .9rem; color: var(--muted, inherit); }
+.higgs h3 { margin-top: 1.6rem; }

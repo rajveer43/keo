@@ -161,3 +161,17 @@ def test_local_download_verifies_instead_of_fetching(tmp_path, monkeypatch):
     (tmp_path / "toyphys" / "toy.hdf5").write_bytes(b"abc")
     res = dl.download(cfg)
     assert res.downloaded is False and res.nbytes == 3
+
+
+def test_same_inputs_give_identical_bytes_in_different_folders(tmp_path):
+    """The pinned SHA-256 of a converted dataset must not depend on where it was built."""
+    import hashlib
+
+    src = tmp_path / "x.csv"
+    _table().to_csv(src, index=False)
+    digests = []
+    for d in ("one", "two/deeper"):
+        out = tmp_path / d / "x.hdf5"
+        convert(ConvertSpec(source=str(src), out=str(out), exclude=("label",), seed=5))
+        digests.append(hashlib.sha256(out.read_bytes()).hexdigest())
+    assert digests[0] == digests[1]

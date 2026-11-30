@@ -1,15 +1,15 @@
 ---
 title: "Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation"
-description: "How incremental centroid updates and approximate nearest-centroid search can reduce the computational cost of clustering, tested on 1.18 million GloVe embeddings and three more datasets."
+description: "How incremental centroid updates and approximate nearest-centroid search can reduce the computational cost of clustering, tested on 1.18 million GloVe embeddings, three more embedding datasets and one physics dataset."
 date: 2026-11-29
 draft: false
 math: true
-tags: ["k-means", "clustering", "faiss", "benchmarking", "GloVe", "NYTimes", "Fashion-MNIST", "GIST"]
+tags: ["k-means", "clustering", "faiss", "benchmarking", "GloVe", "NYTimes", "Fashion-MNIST", "GIST", "HIGGS"]
 ---
 
 We set out to answer one question: **Can we obtain the clustering quality of 25 iterations of Lloyd's k-means algorithm using only around two passes over the dataset?**
 
-Our preliminary results suggest that this is possible on all four datasets we tested (GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960), though the number of passes needed varies from about 1.4 to 3.2. More interestingly, on GloVe-100 our reconstruction of o-means achieves comparable clustering quality with substantially fewer distance computations than e-means at larger cluster counts. That saving did not carry over to the other datasets (section 11).
+Our preliminary results suggest that this is possible on all four datasets we tested (GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960), though the number of passes needed varies from about 1.4 to 3.2. More interestingly, on GloVe-100 our reconstruction of o-means achieves comparable clustering quality with substantially fewer distance computations than e-means at larger cluster counts. That saving did not carry over to the other embedding datasets (section 11). On a fifth, very different dataset (HIGGS, 11 million collision events described by 28 physics features) e-means also matched Lloyd's quality in well under 25 passes, but across seeds it needed anywhere from 1.3 to 3.1 (section 11.4).
 
 There are, however, important distinctions between reducing the number of passes, reducing computational work, and reducing actual wall-clock time. These are three different performance objectives, and our results provide evidence for each to varying degrees.
 
@@ -1154,7 +1154,7 @@ The implementation mismatch must first be resolved.
 
 ## 11. Do the results hold on other datasets?
 
-Everything above uses GloVe-100. A result on one dataset says little about the next one, so after the GloVe run we repeated the same protocol on three more datasets. None of the four is in the evaluation lists of the e-means or o-means papers.
+Everything above uses GloVe-100. A result on one dataset says little about the next one, so after the GloVe run we repeated the same protocol on three more datasets. A fifth dataset, HIGGS, is a different kind of data and is covered separately in section 11.4. None of the four is in the evaluation lists of the e-means or o-means papers.
 
 ### 11.1 What we ran
 
@@ -1213,12 +1213,43 @@ NYTimes-256 at k = 16,384 is the instructive case. It has the same nominal setti
 
 **The parity gate fails again.** Our e-means and the authors' agree within 0.70% at integer pass counts (worst case NYTimes-256, k = 16,384, 5 passes), which is looser than the 0.26% on GloVe, and differ by up to 1.95% at the fractional budgets 1.5 and 12.8 (Fashion-MNIST). The target was 0.5%. At the median over seeds, the fractional budgets exceed it on Fashion-MNIST (1.1% and 1.8%) and NYTimes-256 at k = 16,384 (1.2% and 1.8%), as on GloVe-100 at k = 32,768, but not on GIST-960 or NYTimes-256 at k = 4,096. The pattern matches the fractional-pass schedule difference described in section 10.3, which we still have not isolated by experiment. On GIST-960 the two agree within 0.64% at every budget.
 
-### 11.4 What this still does not show
+### 11.4 A different kind of data: HIGGS
+
+The four datasets above are all embeddings, which is what the e-means paper describes its method for. HIGGS is not. It holds 11 million simulated particle collisions, each described by 28 numbers: 21 low-level measurements (momenta, angles, b-tags) and 7 quantities derived from them. Neither paper evaluates it, so this tests the method outside its stated scope. We report it on its own and never pool it with the embedding datasets.
+
+{{< video src="video/higgs28-clusters.mp4" poster="video/higgs28-clusters-poster.jpg" id="higgs-video-note" caption="How 4,096 clusters form on HIGGS (66 s, with sound effects). Every frame is drawn from the benchmark run itself (seed 0): we re-fitted that seed and checked all 20 snapshots against the stored results, which match exactly. The 2-D picture is a squash of the 28 features that keeps 21.6% of the spread, so distances in it are not distances in the data, and the dots are interpolated between measured passes. Dots are deliberately not coloured by cluster, because membership lives in all 28 dimensions." >}}
+
+**What we ran.** The same budgets and protocol as before, at one k (4,096; n/k is about 2,700), with 3 seeds. Features are z-scored using training statistics only. We held out 22,000 events; after removing 1,139 that also occur in the training set, that leaves 10,430 validation and 10,431 test events. The training set (10,978,000 events) contains 277,559 exact duplicate rows (2.5%), which we kept. o-means used the library defaults (32 cells, 16 probed, about 51% of an exact search on paper). One pass over HIGGS at this k costs about 2.6 times a GloVe-100 pass.
+
+One provenance caveat: the UCI server could not resume an interrupted download of the 2.6 GB file, so we used the OpenML copy of the same 11,000,000 rows. We compared its first rows with the UCI file, not every value.
+
+| Dataset | k | e-means (ours), passes | e-means (authors), passes | o-means, passes | e-means (ours), scans | o-means, scans |
+| --- | --- | --- | --- | --- | --- | --- |
+| HIGGS | 4,096 | 1.73 | 1.47 | 1.80 | 1.69 | 0.96 |
+
+Median over 3 seeds. Across the seeds, e-means (ours) crossed Lloyd\@25 at 1.30 to 3.10 passes and o-means at 1.69 to 2.59.
+
+![Gap to k-means after 25 iterations against passes over the data on HIGGS at k = 4,096.](figures/higgs28-convergence.png)
+
+![Gap to k-means after 25 iterations against work in full scans of the data on HIGGS at k = 4,096.](figures/higgs28-efficiency.png)
+
+A note on the first figure: its headline says e-means and o-means "need 1 pass". That uses a looser rule than the table (within 0.5% of Lloyd\@25, instead of crossing 0). On HIGGS the whole e-means and o-means curve sits within about plus or minus 0.5%, so that rule cannot tell the methods apart, and we quote the table instead.
+
+What the data shows:
+
+- **Lloyd is far behind at low budgets.** After 1 pass k-means is 8.4% above its own 25-pass answer, and after 10 passes still 0.7% above. e-means is within about 0.5% from the first pass.
+- **The crossing points come from a very flat curve.** The e-means and o-means curves move only between +0.5% and −0.5%, so a seed can cross early or late. That is why the seed range (1.30 to 3.10 passes) is so wide, and why we would not quote 1.73 without it.
+- **o-means saves work here.** It needs about the same number of passes as e-means (1.80 against 1.73), but costs 0.96 full scans against 1.69. It missed the true nearest centroid for only about 0.1% of points, against about 3% on GloVe-100. We have not isolated why; the low dimension (28) is one candidate we have not tested.
+- **The implementation check passed.** Our e-means and the authors' differ by at most 0.30% in test error at every budget, inside the 0.5% target. That held on HIGGS, not on three of the four embedding datasets.
+
+**Are the features used sensibly?** We used all 28 as published, z-scored. That is consistent but not what a physicist would necessarily choose. Six of the 28 are azimuth angles, which are uniformly spread and carry no signal on their own, so they add noise dimensions to every distance. Four are b-tags with only three distinct values. The momentum and mass features are heavy-tailed (the largest z-score is about 30), so a few events dominate some distances. None of this invalidates the comparison, which asks how each method compresses this data compared with Lloyd on the same data, but it ties the result to this feature choice. Running without the angle columns, or with a log transform of the momenta, is an obvious next experiment that we have not run.
+
+### 11.5 What this still does not show
 
 - **Dataset and k are confounded.** Each dataset was run at different k, n and d, so we cannot say whether a difference comes from the data or from the operating point.
 - **Three seeds and one machine.** There are no significance tests, and all timings were taken on a CPU laptop.
 - **Still the reconstruction.** Every o-means number is for our reconstruction with mostly default settings, not for the authors' implementation.
-- **All four are image or text-derived vectors.** We have not tested other kinds of data, such as physics event features.
+- **Embeddings and one physics dataset.** The four embedding sets are image- or text-derived, and HIGGS is a single tabular dataset at a single k. Other physics data (for example top-quark tagging jets) and other kinds of vector data are untested.
 
 ## 12. What our experiment establishes — and what it does not
 
@@ -1232,7 +1263,7 @@ A rigorous technical interpretation should separate demonstrated results from op
 
 Our measurements support the following observations:
 
-1. e-means can achieve the Lloyd\@25 reference quality in approximately 1.4–3.2 passes across the four datasets. On GloVe-100 it took about 1.5–2.1 (about 1.5 for the authors' implementation at k = 32,768, and about 1.8–1.9 for ours); on NYTimes-256 at k = 16,384 it took about 3.1–3.2.
+1. e-means can achieve the Lloyd\@25 reference quality in approximately 1.4–3.2 passes across the four embedding datasets. On HIGGS (a physics dataset, section 11.4) the median was 1.7 passes, with 1.3 to 3.1 across seeds. On GloVe-100 it took about 1.5–2.1 (about 1.5 for the authors' implementation at k = 32,768, and about 1.8–1.9 for ours); on NYTimes-256 at k = 16,384 it took about 3.1–3.2.
 2. The reconstructed o-means implementation achieves similar quality in approximately 1.4–2.0 passes on GloVe-100, and in 1.4–4.7 passes across all four datasets.
 3. Reconstructed o-means substantially reduces distance-computation work on GloVe-100 at \(k=16,384\) and \(k=32,768\), and moderately on Fashion-MNIST and GIST-960. On NYTimes-256 the reduction is small (0.74–0.81 of e-means' work).
 4. Index maintenance introduces measurable overhead, particularly at smaller cluster counts.
@@ -1244,7 +1275,7 @@ Our measurements support the following observations:
 | Limitation                          | Why it matters                                              |
 | ----------------------------------- | ----------------------------------------------------------- |
 | Only three seeds                    | Insufficient for strong statistical conclusions             |
-| Four datasets, all ann-benchmarks   | Image and text-derived vectors only; other kinds of data are untested |
+| Four ann-benchmarks datasets plus HIGGS | The four are image or text-derived; HIGGS is one k on one tabular dataset |
 | Dataset and k vary together         | A difference between datasets cannot be put down to the data alone |
 | CPU-only o-means reconstruction     | Does not establish GPU performance                          |
 | No official o-means run             | Reconstruction may differ from the intended algorithm       |
@@ -1361,11 +1392,11 @@ The distinction matters because algorithmic efficiency and hardware execution ef
 
 ### 13.6 Evaluate on more kinds of data
 
-Section 11 added NYTimes-256, Fashion-MNIST and GIST-960. Still untested:
+Section 11 added NYTimes-256, Fashion-MNIST, GIST-960 and HIGGS. Still untested:
 
 - Sentence embeddings and modern transformer representations.
 - Multimodal embeddings.
-- Particle-physics datasets (for example HIGGS and top-quark tagging jets), which have a very different geometry from embeddings. These need a converter and a documented feature-standardisation choice first.
+- Other particle-physics data (for example top-quark tagging jets), and HIGGS at a larger k or without its six angle columns. HIGGS itself is in section 11.4; the converter and the z-score option it needed now exist.
 - A look at the NYTimes-256 behaviour in section 11.3, which we have not explained.
 
 A particularly useful experiment would use an image dataset where the resulting clusters can be inspected visually.
@@ -1390,6 +1421,17 @@ uv run keo download gist960
 scripts/run_benchmarks.sh                    # runs all three, resumable
 python scripts/cross_dataset_table.py        # the table of section 11.2
 ```
+
+HIGGS (section 11.4) is converted first from the OpenML copy of the UCI file:
+
+```
+curl -LO https://data.openml.org/datasets/0004/45570/dataset_45570.pq
+python scripts/convert_physics_dataset.py dataset_45570.pq \
+  --out data/higgs28/higgs28.hdf5 --exclude Target --test-fraction 0.002 --seed 0
+uv run keo run bench_higgs28
+```
+
+The converted file's SHA-256 is pinned in `configs/datasets/higgs28.yaml`, and two builds from different folders give identical bytes.
 
 Seeds 0, 1 and 2 are set in the experiment config files, and `uv.lock` pins the Python dependencies.
 
@@ -1422,7 +1464,7 @@ The three further datasets tell us how far that result travels. e-means keeps it
 
 The results should remain preliminary.
 
-We have not run the authors' o-means, we used only three seeds, the parity gate between our e-means and the authors' fails at fractional pass counts on three of the four datasets (GloVe-100, NYTimes-256 at k = 16,384 and Fashion-MNIST), and dataset and k vary together. We also have not explained the NYTimes-256 behaviour.
+We have not run the authors' o-means, we used only three seeds, the parity gate between our e-means and the authors' fails at fractional pass counts on three of the four embedding datasets (GloVe-100, NYTimes-256 at k = 16,384 and Fashion-MNIST) although it held on HIGGS, and dataset and k vary together. We also have not explained the NYTimes-256 behaviour.
 
 Our next step is not a broader speedup claim; it is to resolve these implementation differences, understand where the o-means index stops helping, increase the statistical coverage, and test other kinds of data and GPU hardware.
 

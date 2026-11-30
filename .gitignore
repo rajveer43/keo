@@ -24,3 +24,6 @@ results/cache/
 RELEASING.md
 
 results/**/logs/
+
+# the video project (source, storyboard, renders) is kept locally; only the web copy in blog/static/video is committed
+/video/

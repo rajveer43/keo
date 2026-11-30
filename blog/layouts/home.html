@@ -7,7 +7,7 @@
   <img class="logo" src="{{ "logo.svg" | relURL }}" alt="KEO logo" width="360" height="120">
   <h1>KEO</h1>
   <p class="tagline">A reproducible evaluation of k-means, e-means and o-means on independent datasets.</p>
-  <p class="status"><span class="badge">Preliminary</span> Results so far cover four datasets, with 3 random seeds each.</p>
+  <p class="status"><span class="badge">Preliminary</span> Results so far cover four embedding datasets and one physics dataset (HIGGS), with 3 random seeds each.</p>
   <p class="cta">
     {{ with $latest }}<a class="btn primary" href="{{ .RelPermalink }}">Read the blog post</a>{{ end }}
     <a class="btn" href="{{ $p.repo }}">GitHub</a>
@@ -17,7 +17,7 @@
 
 <section>
   <h2>The question</h2>
-  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. None of our four test datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960) is in either paper's evaluation list. <strong>Do the reported improvements generalize to datasets that were not used to develop or tune them?</strong></p>
+  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. None of our test datasets is in either paper's evaluation list: four embedding sets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960) and one physics set (HIGGS). <strong>Do the reported improvements generalize to datasets that were not used to develop or tune them?</strong></p>
   <p>KEO runs all three algorithms under one protocol: the same data, initialization, metrics and result store. Every result records which implementation produced it.</p>
 </section>
 
@@ -66,6 +66,24 @@
   <ul>{{ range $f.caveats }}<li>{{ . }}</li>{{ end }}</ul>
 </section>
 
+{{ with $f.higgs }}
+<section class="higgs" id="higgs">
+  <h2>A physics dataset: HIGGS</h2>
+  <p class="muted">{{ .setup }}. Reported on its own, not pooled with the embedding datasets above.</p>
+  {{ partial "video.html" (dict "src" "video/higgs28-clusters.mp4" "poster" "video/higgs28-clusters-poster.jpg" "id" "higgs-video-note" "caption" "How 4,096 clusters form on HIGGS. The 2-D picture is a squash of 28 features that keeps 21.6% of the spread, and the dots are interpolated between measured passes (seed 0). The film shows the benchmark run itself: every frame is drawn from its stored results. 66 seconds, with sound effects.") }}
+  <h3>Cost to match Lloyd@25</h3>
+  <div class="scroll"><table class="findings">
+    <thead><tr><th rowspan="2">Dataset</th><th rowspan="2">k</th><th colspan="3">Passes</th><th colspan="2">Full scans</th></tr>
+      <tr><th>e-means (ours)</th><th>e-means (authors)</th><th>o-means</th><th>e-means (ours)</th><th>o-means</th></tr></thead>
+    <tbody><tr><td>HIGGS</td><td>4,096</td><td>{{ .row.e_ours }}</td><td>{{ .row.e_auth }}</td><td>{{ .row.o_passes }}</td><td>{{ .row.e_scans }}</td><td>{{ .row.o_scans }}</td></tr></tbody>
+  </table></div>
+  <p class="muted">Median over 3 seeds. Across seeds, e-means (ours) crossed at {{ .seed_range.e_ours }} passes and o-means at {{ .seed_range.o_passes }}.</p>
+  <ul>{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
+  <h3>Read this before quoting it</h3>
+  <ul>{{ range .caveats }}<li>{{ . }}</li>{{ end }}</ul>
+</section>
+{{ end }}
+
 {{ with $latest }}
 <section>
   <h2>Featured post</h2>
@@ -94,6 +112,11 @@ keo figures smoke</code></pre>
   <pre><code>git clone {{ $p.repo }}.git &amp;&amp; cd keo
 uv sync
 bash scripts/run_main_glove.sh</code></pre>
+  <p>HIGGS (OpenML copy of the UCI file) is converted first, then run like any other benchmark:</p>
+  <pre><code>curl -LO https://data.openml.org/datasets/0004/45570/dataset_45570.pq
+python scripts/convert_physics_dataset.py dataset_45570.pq \
+  --out data/higgs28/higgs28.hdf5 --exclude Target --test-fraction 0.002 --seed 0
+keo run bench_higgs28</code></pre>
   <p>The script runs the full-dataset experiments from the repository root. Configs are in <a href="{{ $p.repo }}/tree/main/configs/experiments">configs/experiments</a>, the run summary is <a href="{{ $p.repo }}/blob/main/results/main_glove/RUN_SUMMARY.md">results/main_glove/RUN_SUMMARY.md</a>, and the script is <a href="{{ $p.repo }}/blob/main/scripts/run_main_glove.sh">scripts/run_main_glove.sh</a>.</p>
 </section>
 

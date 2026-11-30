@@ -49,3 +49,23 @@ caveats:
   - "k and the dataset size differ between datasets, so a difference between datasets cannot be put down to the data alone."
   - "Costs are counted in distance computations. CPU wall-clock times are indicative only."
   - "We have not yet found out why o-means saves so little on NYTimes-256."
+
+# HIGGS is a tabular physics dataset, not an embedding set: reported on its own, never pooled with the table above.
+# Source: results/bench_higgs28 (results.parquet), results/cross_dataset/tables/match_lloyd25.csv (higgs28 rows). Medians over 3 seeds.
+higgs:
+  title: "HIGGS: collision events, not embeddings"
+  setup: "10,978,000 simulated collision events, 28 features (z-scored), k = 4,096, 3 seeds, test set 10,431 events"
+  row: {e_ours: "1.73", e_auth: "1.47", o_passes: "1.80", e_scans: "1.69", o_scans: "0.96"}
+  seed_range: {e_ours: "1.30 to 3.10", o_passes: "1.69 to 2.59"}
+  lloyd_gap: {p1: "8.4%", p10: "0.7%"}
+  emeans_gap_p1: "0.5%"
+  parity_max: "0.30%"
+  points:
+    - "k-means is 8.4% above its own 25-pass answer after 1 pass and 0.7% after 10. e-means is within about 0.5% from the first pass."
+    - "The whole e-means and o-means curve sits within about plus or minus 0.5% of Lloyd@25, so the crossing points are real but come from a very flat curve. Across seeds, e-means (ours) crossed at 1.30 to 3.10 passes."
+    - "o-means needs about the same number of passes as e-means (1.80 against 1.73) but costs 0.96 full scans against 1.69, and it missed the true nearest centre for only about 0.1% of points (on GloVe-100 it was about 3%)."
+    - "Our e-means and the authors' agree within 0.30% at every budget, inside the 0.5% target. That held on HIGGS but not on three of the four embedding datasets."
+  caveats:
+    - "These are physics features, not embeddings, and neither paper evaluates them. The e-means paper describes its method for embedding datasets."
+    - "One k (4,096), 3 seeds, one machine. Six of the 28 features are azimuth angles that carry no signal on their own; we kept all 28."
+    - "The dataset comes from OpenML (a copy of the UCI HIGGS file); only its first rows were compared with the UCI original."

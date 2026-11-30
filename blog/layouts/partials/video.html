@@ -1,0 +1,8 @@
+{{- /* params: src, poster, caption (markdown), id */ -}}
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="{{ .poster | relURL }}"{{ with .id }} aria-describedby="{{ . }}"{{ end }}>
+    <source src="{{ .src | relURL }}" type="video/mp4">
+    Your browser cannot play this video. <a href="{{ .src | relURL }}">Download it (MP4)</a>.
+  </video>
+  {{ with .caption }}<figcaption{{ with $.id }} id="{{ . }}"{{ end }}>{{ . | markdownify }}</figcaption>{{ end }}
+</figure>

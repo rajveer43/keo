@@ -14,7 +14,7 @@ source:
   format: hdf5
   train_key: train
   eval_key: test
-  sha256: "bea208c9511c6eaa4c26afe6575b0be3c1962fb2946ff502fd2f26adb3b1db83"
+  sha256: "262692ce28a578de13337d6f686e62f04ce863252565d5a1e8783b1d8c6ea214"
   expected_bytes: 1232006144
 d: 28
 n_train: 10978000

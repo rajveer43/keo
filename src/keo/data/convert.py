@@ -157,7 +157,10 @@ def convert(spec: ConvertSpec) -> dict[str, Any]:
     with h5py.File(part, "w") as f:
         f.create_dataset("train", data=train)
         f.create_dataset("test", data=test)
-        f.attrs["spec"] = json.dumps(asdict(spec), default=list)
+        # path-independent, so the same source and arguments give byte-identical files wherever they run
+        portable = {**asdict(spec), "source": Path(spec.source).name}
+        portable.pop("out")
+        f.attrs["spec"] = json.dumps(portable, default=list)
         f.attrs["report"] = json.dumps(rep)
     part.replace(out)
     return rep

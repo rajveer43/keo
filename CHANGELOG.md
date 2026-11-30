@@ -4,6 +4,16 @@ All notable changes to KEO are recorded here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- HIGGS benchmark (`higgs28`): config, `bench_higgs28` experiment, results, figures and a row in the cross-dataset table. It is a tabular physics dataset and is reported separately from the embedding datasets.
+- A video of how 4,096 clusters form on HIGGS, on the website. Every frame is drawn from a re-fit of seed 0 whose snapshots match the stored results exactly.
+- The website shows HIGGS in its own section with the video, and the blog post has a new section 11.4.
+
+### Fixed
+
+- `keo.data.convert` stored the source and output paths in the HDF5 attributes, so the same conversion gave different bytes (and a different SHA-256) in different folders. The attributes are now path-independent, and a test checks that two builds are byte-identical. The array data was never affected.
+
 ## [0.1.5]
 
 ### Added

@@ -17,7 +17,7 @@
 
 **A reproducible evaluation of k-means, e-means, and o-means on independent datasets.**
 
-**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four datasets, plus the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
+**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four embedding datasets and one physics dataset (HIGGS), plus a video of how the clusters form and the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
 
 KEO is an experimental benchmarking framework for evaluating three large-scale clustering algorithms under a unified experimental protocol. It provides consistent implementations, evaluation metrics, experiment tracking, and result generation to investigate whether the performance improvements reported by recent e-means and o-means research generalize to datasets outside their original evaluations.
 
@@ -54,7 +54,7 @@ Specifically, KEO investigates:
 
 ## Datasets
 
-KEO evaluates four datasets from [ANN-Benchmarks](https://ann-benchmarks.com/). None of them appears in the evaluation dataset lists of the e-means or o-means papers, based on the papers and project materials examined for this study.
+KEO evaluates four embedding datasets from [ANN-Benchmarks](https://ann-benchmarks.com/) and one physics dataset, HIGGS. None of them appears in the evaluation dataset lists of the e-means or o-means papers, based on the papers and project materials examined for this study. The physics dataset is reported separately from the embedding datasets (see below).
 
 | Dataset | Config name | Vectors (after cleaning) | Dimensions | Evaluation queries (val / test) | Preprocessing | Source file |
 |---|---|---|---|---|---|---|
@@ -69,7 +69,8 @@ Notes:
 - Held-out queries are deduplicated against the training set, then split into validation and test halves with a fixed seed. NYTimes-256 lost 239 all-zero training vectors and 2,384 of its 10,000 queries this way; GIST-960 has only 1,000 queries, so its test set is small.
 - Last.fm (`lastfm-64-dot`) was considered and dropped: its ANN-Benchmarks file has a padding column that turns dot-product search into a Euclidean problem, so L2 k-means would measure the padding.
 - Each dataset is downloaded automatically and verified using a SHA-256 checksum recorded on the first download (ANN-Benchmarks publishes none).
-- Particle-physics and other tabular datasets (CSV, Parquet, plain HDF5 arrays) can be converted with `python scripts/convert_physics_dataset.py SOURCE --out data/<name>/<name>.hdf5`. The converter does a seeded train/test split and pads or truncates variable-length jets to a fixed width. A dataset YAML with `source.type: local` and `standardize: true` then z-scores each feature using the training rows only. These are feature vectors, not embeddings, so their results are reported separately (`docs/ASSUMPTIONS.md` A59, A60). No physics dataset has been run yet.
+- Particle-physics and other tabular datasets (CSV, Parquet, plain HDF5 arrays) can be converted with `python scripts/convert_physics_dataset.py SOURCE --out data/<name>/<name>.hdf5`. The converter does a seeded train/test split and pads or truncates variable-length jets to a fixed width. A dataset YAML with `source.type: local` and `standardize: true` then z-scores each feature using the training rows only. These are feature vectors, not embeddings, so their results are reported separately (`docs/ASSUMPTIONS.md` A59, A60).
+- **HIGGS** (`higgs28`): 10,978,000 simulated collision events with 28 features, z-scored, k = 4,096. It comes from the OpenML copy of the UCI file (the UCI server cannot resume downloads). Build it with `curl -LO https://data.openml.org/datasets/0004/45570/dataset_45570.pq`, then `python scripts/convert_physics_dataset.py dataset_45570.pq --out data/higgs28/higgs28.hdf5 --exclude Target --test-fraction 0.002 --seed 0`, then `keo run bench_higgs28`. The converted file's SHA-256 is pinned in `configs/datasets/higgs28.yaml`; two builds from different folders give identical bytes.
 
 ## Installation
 
@@ -277,7 +278,9 @@ Median over 3 seeds, GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960, Apple M
 - e-means reaches the quality of 25 Lloyd iterations in about 1.4 to 3.2 passes over the data. The number needed depends on the dataset (NYTimes-256 at k = 16,384 needed about 3.1 to 3.2).
 - o-means (our reconstruction) needs far fewer distance computations on GloVe-100 at larger k (0.26 full scans at k = 16,384 and 0.14 at k = 32,768, against 1.90 and 1.77 for e-means), a moderate amount on Fashion-MNIST and GIST-960, and little on NYTimes-256 (2.24 against 3.04 scans at k = 16,384). The reason for the NYTimes-256 result is not yet known.
 
-The full table and discussion are in the [blog post](https://rajveer43.github.io/keo/posts/glove-e-means-o-means/) (section 11) and in `results/cross_dataset/tables/match_lloyd25.csv`.
+**HIGGS (physics features, k = 4,096, reported separately):** e-means matches Lloyd@25 in a median of 1.73 passes (1.30 to 3.10 across seeds), o-means in 1.80 passes at 0.96 full scans against 1.69 for e-means. The curves are very flat (all within about ±0.5% of Lloyd@25), so the crossing points are noisy. Our e-means and the authors' agree within 0.30% at every budget there.
+
+The full table and discussion are in the [blog post](https://rajveer43.github.io/keo/posts/glove-e-means-o-means/) (section 11, HIGGS in 11.4) and in `results/cross_dataset/tables/match_lloyd25.csv`. A [video of how the clusters form on HIGGS](https://rajveer43.github.io/keo/#higgs) is on the website.
 
 **Important: these are preliminary results, not benchmark conclusions.** There are three seeds per configuration, no significance tests, one machine, and the o-means numbers are for our reconstruction. Dataset size, dimension and k differ between datasets, so a difference between datasets cannot be put down to the data alone.
 
@@ -303,7 +306,7 @@ Index maintenance in o-means may have different performance characteristics on G
 
 **4. Dataset coverage**
 
-The current evaluation uses four ANN-Benchmarks datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960), all image or text-derived vectors. Results may not generalize to other kinds of data, such as sentence or multimodal embeddings or particle-physics features. Evaluating further datasets is tracked in the [issue tracker](https://github.com/rajveer43/keo/issues/14).
+The current evaluation uses four ANN-Benchmarks datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960), all image or text-derived vectors, plus one physics dataset (HIGGS) at one k. Results may not generalize to other kinds of data, such as sentence or multimodal embeddings or other particle-physics data. Evaluating further datasets is tracked in the [issue tracker](https://github.com/rajveer43/keo/issues/14).
 
 **5. Dataset novelty**
 
