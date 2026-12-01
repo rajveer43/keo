@@ -17,7 +17,7 @@
 
 **A reproducible evaluation of k-means, e-means, and o-means on independent datasets.**
 
-**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four embedding datasets and one physics dataset (HIGGS), plus a video of how the clusters form and the post *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation*.
+**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four embedding datasets and three physics datasets (HIGGS, and CaloChallenge 2022 Dataset 1 photons and pions), plus a video of how the clusters form and two posts: *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation* and *Clustering a Particle Detector: e-Means and o-Means on CaloChallenge 2022 Dataset 1*.
 
 KEO is an experimental benchmarking framework for evaluating three large-scale clustering algorithms under a unified experimental protocol. It provides consistent implementations, evaluation metrics, experiment tracking, and result generation to investigate whether the performance improvements reported by recent e-means and o-means research generalize to datasets outside their original evaluations.
 
@@ -54,7 +54,7 @@ Specifically, KEO investigates:
 
 ## Datasets
 
-KEO evaluates four embedding datasets from [ANN-Benchmarks](https://ann-benchmarks.com/) and one physics dataset, HIGGS. None of them appears in the evaluation dataset lists of the e-means or o-means papers, based on the papers and project materials examined for this study. The physics dataset is reported separately from the embedding datasets (see below).
+KEO evaluates four embedding datasets from [ANN-Benchmarks](https://ann-benchmarks.com/) and three physics datasets: HIGGS, and the photon and pion showers of CaloChallenge 2022 Dataset 1. None of them appears in the evaluation dataset lists of the e-means or o-means papers, based on the papers and project materials examined for this study. The physics datasets are reported separately from the embedding datasets (see below).
 
 | Dataset | Config name | Vectors (after cleaning) | Dimensions | Evaluation queries (val / test) | Preprocessing | Source file |
 |---|---|---|---|---|---|---|
@@ -71,6 +71,7 @@ Notes:
 - Each dataset is downloaded automatically and verified using a SHA-256 checksum recorded on the first download (ANN-Benchmarks publishes none).
 - Particle-physics and other tabular datasets (CSV, Parquet, plain HDF5 arrays) can be converted with `python scripts/convert_physics_dataset.py SOURCE --out data/<name>/<name>.hdf5`. The converter does a seeded train/test split and pads or truncates variable-length jets to a fixed width. A dataset YAML with `source.type: local` and `standardize: true` then z-scores each feature using the training rows only. These are feature vectors, not embeddings, so their results are reported separately (`docs/ASSUMPTIONS.md` A59, A60).
 - **HIGGS** (`higgs28`): 10,978,000 simulated collision events with 28 features, z-scored, k = 4,096. It comes from the OpenML copy of the UCI file (the UCI server cannot resume downloads). Build it with `curl -LO https://data.openml.org/datasets/0004/45570/dataset_45570.pq`, then `python scripts/convert_physics_dataset.py dataset_45570.pq --out data/higgs28/higgs28.hdf5 --exclude Target --test-fraction 0.002 --seed 0`, then `keo run bench_higgs28`. The converted file's SHA-256 is pinned in `configs/datasets/higgs28.yaml`; two builds from different folders give identical bytes.
+- **CaloChallenge 2022 Dataset 1** (`calo1photons368`, `calo1pions533`): simulated ATLAS calorimeter showers, one row per shower with one energy (MeV) per detector voxel: 121,000 photon showers with 368 voxels and 120,800 pion showers with 533 voxels, from [Zenodo 8099322](https://doi.org/10.5281/zenodo.8099322), used with the challenge's own train and evaluation files. Features are `log1p` of the MeV value, then z-scored, k = 256, 1,024 and 4,096. Convert with `scripts/convert_physics_dataset.py` (`--eval-source`, `--energy-key`; the exact command is in each dataset YAML), then `keo run bench_calo1photons368` and `keo run bench_calo1pions533`. They are detector readouts, not embeddings, so they are reported separately (`docs/ASSUMPTIONS.md` A59, A62 to A65).
 
 ## Installation
 
@@ -280,7 +281,9 @@ Median over 3 seeds, GloVe-100, NYTimes-256, Fashion-MNIST and GIST-960, Apple M
 
 **HIGGS (physics features, k = 4,096, reported separately):** e-means matches Lloyd@25 in a median of 1.73 passes (1.30 to 3.10 across seeds), o-means in 1.80 passes at 0.96 full scans against 1.69 for e-means. The curves are very flat (all within about ±0.5% of Lloyd@25), so the crossing points are noisy. Our e-means and the authors' agree within 0.30% at every budget there.
 
-The full table and discussion are in the [blog post](https://rajveer43.github.io/keo/posts/glove-e-means-o-means/) (section 11, HIGGS in 11.4) and in `results/cross_dataset/tables/match_lloyd25.csv`. A [video of how the clusters form on HIGGS](https://rajveer43.github.io/keo/#higgs) is on the website.
+**CaloChallenge 2022 Dataset 1 (detector voxel energies, k = 256 / 1,024 / 4,096, reported separately):** on photons (121,000 showers, 368 voxels) and pions (120,800 showers, 533 voxels), e-means matches Lloyd@25 in about 1.1 to 1.9 passes, and o-means does it with 0.37 to 1.0 full scans against 1.2 to 1.8 for e-means, with the saving growing with k. Our e-means and the authors' agree within 0.5% except at 1.5 and 12.8 passes at k = 4,096 (up to 1.47%). Matching Lloyd's error did not mean finding Lloyd's clusters, and the cost to match changed from about 1 to about 5 passes depending on how the voxel energies were scaled. Details are in the [CaloChallenge post](https://rajveer43.github.io/keo/posts/calochallenge-calorimeter-showers/).
+
+The full table and discussion are in the [first blog post](https://rajveer43.github.io/keo/posts/glove-e-means-o-means/) (section 11, HIGGS in 11.4) and in `results/cross_dataset/tables/match_lloyd25.csv`. A [video of how the clusters form on HIGGS](https://rajveer43.github.io/keo/#higgs) is on the website.
 
 **Important: these are preliminary results, not benchmark conclusions.** There are three seeds per configuration, no significance tests, one machine, and the o-means numbers are for our reconstruction. Dataset size, dimension and k differ between datasets, so a difference between datasets cannot be put down to the data alone.
 
@@ -306,7 +309,7 @@ Index maintenance in o-means may have different performance characteristics on G
 
 **4. Dataset coverage**
 
-The current evaluation uses four ANN-Benchmarks datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960), all image or text-derived vectors, plus one physics dataset (HIGGS) at one k. Results may not generalize to other kinds of data, such as sentence or multimodal embeddings or other particle-physics data. Evaluating further datasets is tracked in the [issue tracker](https://github.com/rajveer43/keo/issues/14).
+The current evaluation uses four ANN-Benchmarks datasets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960), all image or text-derived vectors, plus three physics datasets: HIGGS at one k, and CaloChallenge 2022 Dataset 1 (photons and pions) at three k, from one detector simulation. Results may not generalize to other kinds of data, such as sentence or multimodal embeddings, other particle-physics data or the larger CaloChallenge Datasets 2 and 3. Evaluating further datasets is tracked in the [issue tracker](https://github.com/rajveer43/keo/issues/14).
 
 **5. Dataset novelty**
 

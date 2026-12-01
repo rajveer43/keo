@@ -7,7 +7,7 @@
   <img class="logo" src="{{ "logo.svg" | relURL }}" alt="KEO logo" width="360" height="120">
   <h1>KEO</h1>
   <p class="tagline">A reproducible evaluation of k-means, e-means and o-means on independent datasets.</p>
-  <p class="status"><span class="badge">Preliminary</span> Results so far cover four embedding datasets and one physics dataset (HIGGS), with 3 random seeds each.</p>
+  <p class="status"><span class="badge">Preliminary</span> Results so far cover four embedding datasets and three physics datasets (HIGGS, and CaloChallenge 2022 Dataset 1 photons and pions), with 3 random seeds each.</p>
   <p class="cta">
     {{ with $latest }}<a class="btn primary" href="{{ .RelPermalink }}">Read the blog post</a>{{ end }}
     <a class="btn" href="{{ $p.repo }}">GitHub</a>
@@ -17,7 +17,7 @@
 
 <section>
   <h2>The question</h2>
-  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. None of our test datasets is in either paper's evaluation list: four embedding sets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960) and one physics set (HIGGS). <strong>Do the reported improvements generalize to datasets that were not used to develop or tune them?</strong></p>
+  <p>Two recent papers report that e-means matches k-means quality in roughly 1.4–2.6 passes over the data, and that o-means cuts the cost of nearest-centroid search further. None of our test datasets is in either paper's evaluation list: four embedding sets (GloVe-100, NYTimes-256, Fashion-MNIST, GIST-960) and three physics sets: HIGGS collision events, and the photon and pion showers of CaloChallenge 2022 Dataset 1. <strong>Do the reported improvements generalize to datasets that were not used to develop or tune them?</strong></p>
   <p>KEO runs all three algorithms under one protocol: the same data, initialization, metrics and result store. Every result records which implementation produced it.</p>
 </section>
 
