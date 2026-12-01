@@ -28,7 +28,7 @@ jobs:
       - name: Build
         working-directory: blog
         run: hugo --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: blog/public
 
