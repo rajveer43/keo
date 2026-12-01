@@ -1,0 +1,32 @@
+# CaloChallenge 1 pions (533 voxels, calo1pions533): K-means vs e-means vs o-means, 3 seeds, k in {256, 1024, 4096} (A64).
+# Detector voxel energies (log1p, then z-score with train-only statistics; A63), not embeddings: reported separately (A59).
+# Same protocol and budgets as bench_higgs28; reference e-means/o-means use recipe=official (A52).
+# Official Lloyd runs only the Lloyd@25 budget; official o-means is unavailable here and lands in skipped.json.
+# Deviations from bench_higgs28: three k values instead of one; o-means index set per k (below);
+# train_eval_subset is null (the whole train set, n = 120800, is used for the train-MSE column, not a subset).
+# o-means index (A65), set explicitly for every k: nlist 32 (cell_size = k/32), nprobe 12.
+#   k      library default (nlist, nprobe, cell 128)        used (nlist, nprobe, cell)     nominal comparisons = nlist + nprobe*cell
+#   256    16, 12, 128 -> exact search (nlist <= nprobe or >100% of k)   32, 12, 8    128 = 50.0 % of k
+#   1024   16, 12, 128 -> exact search                                   32, 12, 32   416 = 40.6 % of k
+#   4096   32, 12, 128 -> 38.3 % of k (the default)                      32, 12, 128  1568 = 38.3 % of k
+# nprobe 12 is the library default for d >= 512, so it is the default at k = 4096 here; at k = 256 and 1024 it is set together with
+# cell_size. The photon experiments use the same index (their d = 368 default of 16 would compare 50.8 % of k at k = 4096).
+# The 'k:' on each o-means entry restricts it to that k, because the cell size differs by k.
+# Measured missed-nearest rates and actual comparisons are in the result rows (missed_nearest_mean, assign_fraction_actual).
+name: bench_calo1pions533
+dataset: calo1pions533
+n: [null]
+k: [256, 1024, 4096]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: null
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, k: [256], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 8, nprobe: 12}}
+  - {algo: omeans, backend: reference, k: [1024], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 32, nprobe: 12}}
+  - {algo: omeans, backend: reference, k: [4096], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 128, nprobe: 12}}
+  - {algo: lloyd,  backend: official,  budgets: [25]}
+  - {algo: emeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}
+  - {algo: omeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}

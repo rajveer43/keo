@@ -1,0 +1,28 @@
+# Preprocessing ablation of calo1pions533 (A63): same converted file, raw MeV, no scaling.
+# Only for experiments named ablate_calo1pions533_*; compare each recipe with its OWN Lloyd@25, never across recipes.
+name: calo1pions533_raw
+description: CaloChallenge 1 pions, 533 voxels, raw MeV, no scaling
+source:
+  type: local
+  filename: calo1pions533.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  train_energy_key: train_energy
+  eval_energy_key: test_energy
+  sha256: "b4b0b4473859d5ee2bc6112bfa37115dd5845e2f5d0e208211c9672a82102b65"
+  expected_bytes: 516069888
+  data_dir: calo1pions533
+d: 533
+n_train: 120800
+n_eval: 120800
+normalize: false
+standardize: false
+transform: none
+dedup_keep_all_zero: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [256, 1024, 4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8

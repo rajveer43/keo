@@ -97,7 +97,7 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         typer.echo(json.dumps(prep.report, indent=2, default=str))
         return
     r = prep.report
-    typer.echo(f"dataset          : {cfg.name}  (normalize={cfg.normalize}, standardize={cfg.standardize})")
+    typer.echo(f"dataset          : {cfg.name}  (transform={cfg.transform}, normalize={cfg.normalize}, standardize={cfg.standardize})")
     typer.echo(f"raw train/eval   : {r['train_shape']} / {r['eval_shape']}")
     for split in ("train", "eval"):
         s = r[f"raw_norm_stats_{split}"]
@@ -106,6 +106,8 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
             f"max={s['max']:.4f} | within 1e-3 of 1: {100 * s['frac_within_1e-3_of_1']:.2f}% | zero: {s['n_zero']}"
         )
     typer.echo(f"train internal duplicate rows (info only, kept): {r['train_internal_duplicates']}")
+    nz, az = r["raw_nonzero_fraction"], r["raw_all_zero_rows"]
+    typer.echo(f"non-zero entries : train {100 * nz['train']:.1f}% eval {100 * nz['eval']:.1f}% | all-zero rows: train {az['train']} eval {az['eval']} | raw range [{r['raw_min']:.4g}, {r['raw_max']:.4g}]")
     dd = r["dedup"]
     typer.echo(
         f"dedup (eval vs train): in={dd['eval_in']} removed_in_train={dd['eval_removed_present_in_train']} "
@@ -117,8 +119,14 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         st = r["standardizer"]
         typer.echo(
             f"standardised     : z-score fitted on train, {st['n_features']} features, "
-            f"{st['n_constant_features']} constant (left at 0)"
+            f"{st['n_constant_features']} constant (left at 0); max |z| = {st['max_abs_z']:.1f} "
+            f"(feature {st['max_abs_z_feature']}, non-zero in {100 * st['max_abs_z_feature_train_nonzero_fraction']:.3f}% of train rows)"
         )
+    if "energy_counts" in r:
+        typer.echo("rows per incident energy (train / val / test):")
+        for e in r["energy_counts"]["train"]:
+            c = r["energy_counts"]
+            typer.echo(f"  {e:>8s}  {c['train'].get(e, 0):6d} {c['val'].get(e, 0):6d} {c['test'].get(e, 0):6d}")
     s = r["sizes"]
     typer.echo(f"split sizes      : train={s['train']} val={s['val']} test={s['test']}")
 

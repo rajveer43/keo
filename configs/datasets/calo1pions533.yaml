@@ -1,0 +1,36 @@
+# CaloChallenge 2022, Dataset 1 (pions): ATLAS calorimeter showers, 533 voxel energies (MeV) per shower.
+# Detector voxel energies, not embeddings: report separately from the embedding datasets (docs/ASSUMPTIONS.md A59).
+# Source: Zenodo 8099322 (DOI 10.5281/zenodo.8099322), dataset_1_pions_1.hdf5 (train, md5 6a5f52722064a1bcd8a0bc002f16515d) and
+# dataset_1_pions_2.hdf5 (eval, md5 fee7457b40127bc23c8ab909e2638ca0); keys `showers` (n, 533) and `incident_energies` (n, 1).
+# Rebuild: python scripts/convert_physics_dataset.py data/calo1pions533/raw/dataset_1_pions_1.hdf5 \
+#   --eval-source data/calo1pions533/raw/dataset_1_pions_2.hdf5 --key showers --energy-key incident_energies --out data/calo1pions533/calo1pions533.hdf5
+# The converted file keeps raw MeV (float32) plus train_energy / test_energy; the transform happens in prepare() (A63).
+# Detector geometry (voxel -> layer, radial, angular) is in binning_dataset_1_pions.xml (CaloChallenge homepage), SHA-256 3f3c618ff2a6d2a9242d836e7b75d5a8121da71e6b5138eaa206750552f95f44.
+# sha256 is the converted file's, trust-on-first-use (A31); rebuilding from the verified sources gave the same digest.
+# Primary preprocessing (A63): log1p of the MeV value, then z-score with train-only statistics.
+# All-zero showers are observations and are kept through the eval-vs-train dedup (A62).
+name: calo1pions533
+description: CaloChallenge 1 pions, 533 voxels, log1p + z-score
+source:
+  type: local
+  filename: calo1pions533.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  train_energy_key: train_energy
+  eval_energy_key: test_energy
+  sha256: "b4b0b4473859d5ee2bc6112bfa37115dd5845e2f5d0e208211c9672a82102b65"
+  expected_bytes: 516069888
+d: 533
+n_train: 120800
+n_eval: 120800
+normalize: false
+standardize: true
+transform: log1p
+dedup_keep_all_zero: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [256, 1024, 4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8

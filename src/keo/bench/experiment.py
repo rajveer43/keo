@@ -41,11 +41,14 @@ class RunSpec:
     budgets: tuple[float, ...]
     params: dict[str, Any] = field(default_factory=dict)
     adapter: str | None = None  # official only
+    ks: tuple[int, ...] | None = None  # run only at these k (None = every k of the experiment); part of the identity
 
     @property
     def key(self) -> tuple[str, str, str | None, str]:
         """Identity of the algorithm configuration (budgets excluded) -- used to merge duplicate specs."""
-        return (self.algo, self.backend, self.adapter, canonical_json(self.params))
+        if self.ks is None:  # identical to the pre-`ks` identity, so stored cell ids and config hashes do not change
+            return (self.algo, self.backend, self.adapter, canonical_json(self.params))
+        return (self.algo, self.backend, self.adapter, canonical_json(self.params), canonical_json(list(self.ks)))
 
     @property
     def budget_kind(self) -> str:
@@ -75,7 +78,7 @@ class ExperimentConfig:
             "k": list(self.k_grid), "seeds": list(self.seeds), "baseline_iterations": self.baseline_iterations,
             "train_eval_subset": self.train_eval_subset, "threads": self.threads, "warmup": self.warmup,
             "runs": [{"algo": r.algo, "backend": r.backend, "budgets": list(r.budgets), "params": r.params,
-                      "adapter": r.adapter} for r in self.runs],
+                      "adapter": r.adapter, **({"k": list(r.ks)} if r.ks is not None else {})} for r in self.runs],
         }
 
 
@@ -105,8 +108,13 @@ def parse_experiment_config(raw: dict[str, Any], where: str = "<dict>") -> Exper
         adapter = r.get("adapter") or (DEFAULT_ADAPTER[algo] if backend == "official" else None)
         if backend == "reference" and r.get("adapter"):
             raise ConfigError(f"{where}: runs[{i}]: 'adapter' only applies to backend: official")
+        ks = r.get("k")
+        if ks is not None:
+            ks = tuple(int(x) for x in (ks if isinstance(ks, (list, tuple)) else [ks]))
+            if not ks:
+                raise ConfigError(f"{where}: runs[{i}].k must not be empty")
         runs.append(RunSpec(algo, backend, tuple(float(b) if algo != "lloyd" else int(b) for b in budgets),
-                            dict(r.get("params") or {}), adapter))
+                            dict(r.get("params") or {}), adapter, ks))
     n_grid = tuple(None if n is None else int(n) for n in req("n"))
     k_grid = tuple(int(k) for k in req("k"))
     seeds = tuple(int(s) for s in req("seeds"))
@@ -171,9 +179,9 @@ def expand(exp: ExperimentConfig, ds: DatasetConfig, availability: dict[str, tup
     for r in exp.runs:
         if r.key in merged:
             budgets = tuple(sorted(set(merged[r.key].budgets) | set(r.budgets)))
-            merged[r.key] = RunSpec(r.algo, r.backend, budgets, r.params, r.adapter)
+            merged[r.key] = RunSpec(r.algo, r.backend, budgets, r.params, r.adapter, r.ks)
         else:
-            merged[r.key] = RunSpec(r.algo, r.backend, tuple(sorted(set(r.budgets))), r.params, r.adapter)
+            merged[r.key] = RunSpec(r.algo, r.backend, tuple(sorted(set(r.budgets))), r.params, r.adapter, r.ks)
     baseline_added = False
     if BASELINE_REF_KEY not in merged:
         merged[BASELINE_REF_KEY] = RunSpec("lloyd", "reference", (exp.baseline_iterations,), {}, None)
@@ -200,6 +208,8 @@ def expand(exp: ExperimentConfig, ds: DatasetConfig, availability: dict[str, tup
                 skip(f"n/k < {ds.min_points_per_cluster} (or k > n)", n=n, k=k)
                 continue
             for spec in merged.values():
+                if spec.ks is not None and k not in spec.ks:
+                    continue
                 if spec.backend == "official":
                     ok, why = availability.get(spec.adapter or "", (False, "adapter status unknown"))
                     if not ok:

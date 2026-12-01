@@ -1,0 +1,28 @@
+# Preprocessing ablation of calo1photons368 (A63): same converted file, row-wise energy fraction.
+# Only for experiments named ablate_calo1photons368_*; compare each recipe with its OWN Lloyd@25, never across recipes.
+name: calo1photons368_frac
+description: CaloChallenge 1 photons, 368 voxels, row-wise energy fraction
+source:
+  type: local
+  filename: calo1photons368.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  train_energy_key: train_energy
+  eval_energy_key: test_energy
+  sha256: "df23a360851e160b82567be2bcc96be5a37260ae4e5538c17770836b9c727c6d"
+  expected_bytes: 357200192
+  data_dir: calo1photons368
+d: 368
+n_train: 121000
+n_eval: 121000
+normalize: false
+standardize: false
+transform: fraction
+dedup_keep_all_zero: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [256, 1024, 4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8

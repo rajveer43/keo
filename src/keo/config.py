@@ -28,6 +28,9 @@ class SourceConfig:
     eval_key: str
     sha256: str = ""
     expected_bytes: int | None = None
+    train_energy_key: str = ""  # optional per-row label vectors stored next to the features (CaloChallenge incident energy)
+    eval_energy_key: str = ""
+    data_dir: str = ""  # share another dataset's folder under data/ (preprocessing variants of one file); default: own name
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,11 @@ class DatasetConfig:
     k_grid: tuple[int, ...] = ()
     n_subset_grid: tuple[int | None, ...] = ()
     min_points_per_cluster: int = 8
+    dedup_keep_all_zero: bool = False  # all-zero eval rows are observations, not duplicates (A62)
+    transform: str = "none"  # elementwise / rowwise map of the raw features, float64, before standardise (A63)
+
+
+TRANSFORMS = ("none", "log1p", "fraction")
 
 
 def _require(d: dict[str, Any], key: str, where: str) -> Any:
@@ -74,7 +82,12 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
         eval_key=_require(src_raw, "eval_key", where),
         sha256=str(src_raw.get("sha256") or ""),
         expected_bytes=src_raw.get("expected_bytes"),
+        train_energy_key=str(src_raw.get("train_energy_key") or ""),
+        eval_energy_key=str(src_raw.get("eval_energy_key") or ""),
+        data_dir=str(src_raw.get("data_dir") or ""),
     )
+    if bool(source.train_energy_key) != bool(source.eval_energy_key):
+        raise ConfigError(f"{where}: set both source.train_energy_key and source.eval_energy_key, or neither")
     split_raw = raw.get("split", {}) or {}
     split = SplitConfig(
         val_fraction=float(split_raw.get("val_fraction", 0.5)),
@@ -86,6 +99,11 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
     standardize = bool(raw.get("standardize", False))
     if normalize and standardize:
         raise ConfigError(f"{where}: normalize and standardize are mutually exclusive; set normalize: false")
+    transform = str(raw.get("transform", "none"))
+    if transform not in TRANSFORMS:
+        raise ConfigError(f"{where}: transform must be one of {TRANSFORMS}, got {transform!r}")
+    if normalize and transform != "none":
+        raise ConfigError(f"{where}: normalize cannot be combined with transform {transform!r}; set normalize: false")
     return DatasetConfig(
         name=_require(raw, "name", where),
         description=str(raw.get("description", "")),
@@ -99,6 +117,8 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
         k_grid=tuple(int(k) for k in raw.get("k_grid", [])),
         n_subset_grid=tuple(None if n is None else int(n) for n in raw.get("n_subset_grid", [])),
         min_points_per_cluster=int(raw.get("min_points_per_cluster", 8)),
+        transform=transform,
+        dedup_keep_all_zero=bool(raw.get("dedup_keep_all_zero", False)),
     )
 
 

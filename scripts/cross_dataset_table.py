@@ -5,7 +5,8 @@ Reads results/<experiment>/results.parquet for each experiment given (default: m
 For every seed, the point where relative test MSE vs the reference Lloyd@25 first crosses 0 is found by linear
 interpolation over the budgets; the table reports the median over seeds (min/max alongside). A seed that is already
 at or below 0 at the smallest budget is "censored": its value is that budget, an upper bound (see seeds_censored).
-Writes results/cross_dataset/tables/match_lloyd25.csv and prints a markdown table.
+Writes results/cross_dataset/tables/match_lloyd25.csv and prints one table per dataset group. Groups are never pooled
+(docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), and calorimeter voxel energies (CaloChallenge).
 """
 from __future__ import annotations
 
@@ -16,6 +17,14 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def group_of(dataset: str) -> str:
+    if dataset.startswith("calo1"):
+        return "calorimeter voxel energies"
+    if dataset.startswith("higgs"):
+        return "tabular physics features"
+    return "embeddings"
 
 
 def crossing(x: np.ndarray, y: np.ndarray) -> tuple[float, bool] | None:
@@ -52,7 +61,9 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
         out.append(dict(dataset=ds, n=n, k=k, algo=algo, backend=backend, seeds_matched=len(a), seeds_censored=int(a[:, 2].sum()), seeds=g.seed.nunique(),
                         passes_med=np.median(a[:, 0]), passes_min=a[:, 0].min(), passes_max=a[:, 0].max(),
                         scans_med=np.median(a[:, 1]), scans_min=a[:, 1].min(), scans_max=a[:, 1].max()))
-    return pd.DataFrame(out)
+    res = pd.DataFrame(out)
+    res["group"] = res["dataset"].map(group_of)  # appended last: the columns that already existed keep their positions
+    return res
 
 
 def main(argv: list[str]) -> None:
@@ -70,7 +81,11 @@ def main(argv: list[str]) -> None:
     t.to_csv(out / "match_lloyd25.csv", index=False)
     show = t[t.backend.eq("reference") | t.algo.eq("emeans")].copy()
     cols = ["dataset", "n", "k", "algo", "backend", "seeds_matched", "seeds_censored", "passes_med", "scans_med"]
-    print(show[cols].round(2).to_string(index=False))
+    for grp in ("embeddings", "tabular physics features", "calorimeter voxel energies"):
+        part = show[show.group.eq(grp)]
+        if not part.empty:
+            print(f"\n== {grp} ==")
+            print(part[cols].round(2).to_string(index=False))
     print(f"\nwrote {out / 'match_lloyd25.csv'}")
 
 

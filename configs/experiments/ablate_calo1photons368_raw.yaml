@@ -1,0 +1,20 @@
+# Preprocessing ablation on calo1photons368: raw MeV (dataset calo1photons368_raw). k in {1024, 4096}, 3 seeds, same budgets.
+# Each recipe is compared with ITS OWN Lloyd@25 (relative test MSE); absolute MSE is not comparable across recipes (different feature spaces).
+# The primary recipe (log1p + z-score) is not rerun: its rows are in results/bench_calo1photons368.
+# o-means index as in bench_calo1photons368 (nlist 32, nprobe 12, cell_size = k/32; A65).
+name: ablate_calo1photons368_raw
+dataset: calo1photons368_raw
+n: [null]
+k: [1024, 4096]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: null
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, k: [1024], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 32, nprobe: 12}}
+  - {algo: omeans, backend: reference, k: [4096], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 128, nprobe: 12}}
+  - {algo: lloyd,  backend: official,  budgets: [25]}
+  - {algo: emeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}
+  - {algo: omeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}

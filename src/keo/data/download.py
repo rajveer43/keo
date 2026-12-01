@@ -37,7 +37,7 @@ class DownloadResult:
 
 
 def dataset_dir(cfg: DatasetConfig) -> Path:
-    return data_dir() / cfg.name
+    return data_dir() / (cfg.source.data_dir or cfg.name)
 
 
 def dataset_file(cfg: DatasetConfig) -> Path:
