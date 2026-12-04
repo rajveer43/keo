@@ -17,8 +17,6 @@
 
 **A reproducible evaluation of k-means, e-means, and o-means on independent datasets.**
 
-**Website and blog: <https://rajveer43.github.io/keo/>**. Preliminary results on four embedding datasets and three physics datasets (HIGGS, and CaloChallenge 2022 Dataset 1 photons and pions), plus a video of how the clusters form and two posts: *Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation* and *Clustering a Particle Detector: e-Means and o-Means on CaloChallenge 2022 Dataset 1*.
-
 KEO is an experimental benchmarking framework for evaluating three large-scale clustering algorithms under a unified experimental protocol. It provides consistent implementations, evaluation metrics, experiment tracking, and result generation to investigate whether the performance improvements reported by recent e-means and o-means research generalize to datasets outside their original evaluations.
 
 The goal is not to establish another leaderboard, but to conduct a controlled and reproducible investigation of algorithmic performance, computational cost, and practical limitations.
