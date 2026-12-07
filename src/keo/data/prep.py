@@ -28,6 +28,10 @@ class Prepared:
     test_energy: Optional[np.ndarray] = None
     val_rows: Optional[np.ndarray] = None
     test_rows: Optional[np.ndarray] = None
+    # Named per-row extras (labels, counts) that travel with the rows but are never features (A66).
+    train_side: dict[str, np.ndarray] = field(default_factory=dict)
+    val_side: dict[str, np.ndarray] = field(default_factory=dict)
+    test_side: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------- hashing / dedup
@@ -175,11 +179,36 @@ def load_energy(cfg: DatasetConfig) -> tuple[Optional[np.ndarray], Optional[np.n
     return tr, ev
 
 
+def load_side_arrays(cfg: DatasetConfig) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """(train, eval) extras named in `source.side_arrays`; empty dicts when the dataset has none."""
+    if not cfg.source.side_arrays:
+        return {}, {}
+    import h5py
+
+    with h5py.File(dataset_file(cfg), "r") as f:
+        tr = {n: np.asarray(f[f"{cfg.source.train_key}_{n}"]) for n in cfg.source.side_arrays}
+        ev = {n: np.asarray(f[f"{cfg.source.eval_key}_{n}"]) for n in cfg.source.side_arrays}
+    return tr, ev
+
+
+def _describe(a: np.ndarray) -> dict[str, Any]:
+    out: dict[str, Any] = {"n": int(a.shape[0]), "min": float(a.min()), "median": float(np.median(a)),
+                           "mean": float(a.mean()), "max": float(a.max())}
+    u, c = np.unique(a, return_counts=True)
+    if u.size <= 10:
+        out["counts"] = {str(x.item()): int(y) for x, y in zip(u, c)}
+    return out
+
+
 def prepare(cfg: DatasetConfig) -> Prepared:
     train_raw, eval_raw = load_raw(cfg)
     train_e, eval_e = load_energy(cfg)
     if train_e is not None and (train_e.shape[0] != train_raw.shape[0] or eval_e.shape[0] != eval_raw.shape[0]):
         raise ValueError("energy vectors do not have one value per row")
+    train_side, eval_side = load_side_arrays(cfg)
+    for side, n_rows in ((train_side, train_raw.shape[0]), (eval_side, eval_raw.shape[0])):
+        if any(v.shape[0] != n_rows for v in side.values()):
+            raise ValueError("side arrays do not have one value per row")
     rep: dict[str, Any] = {"dataset": cfg.name}
 
     if train_raw.shape != (cfg.n_train, cfg.d):
@@ -207,6 +236,7 @@ def prepare(cfg: DatasetConfig) -> Prepared:
     eval_rows = keep  # row of each kept eval row in the stored `test` array
     if eval_e is not None:
         eval_e = eval_e[keep]
+    eval_side = {n: v[keep] for n, v in eval_side.items()}
 
     train, eval_ = train_raw, eval_raw
     rep["normalize"] = cfg.normalize
@@ -218,6 +248,8 @@ def prepare(cfg: DatasetConfig) -> Prepared:
         eval_rows = eval_rows[m_ev]
         if train_e is not None:
             train_e, eval_e = train_e[m_tr], eval_e[m_ev]
+        train_side = {n: v[m_tr] for n, v in train_side.items()}
+        eval_side = {n: v[m_ev] for n, v in eval_side.items()}
 
     rep["transform"] = cfg.transform
     if cfg.transform != "none":
@@ -255,8 +287,14 @@ def prepare(cfg: DatasetConfig) -> Prepared:
             return {str(int(a)): int(b) for a, b in zip(u, c)}
 
         rep["energy_counts"] = {"train": counts(train_e), "val": counts(eval_e[val_idx]), "test": counts(eval_e[test_idx])}
+    val_side = {n: v[val_idx] for n, v in eval_side.items()}
+    test_side = {n: v[test_idx] for n, v in eval_side.items()}
+    if train_side:
+        rep["side_arrays"] = {n: {"train": _describe(train_side[n]), "val": _describe(val_side[n]),
+                                  "test": _describe(test_side[n])} for n in train_side}
     return Prepared(
         train=train, val=val, test=test, report=rep,
+        train_side=train_side, val_side=val_side, test_side=test_side,
         train_energy=train_e,
         val_energy=eval_e[val_idx] if eval_e is not None else None,
         test_energy=eval_e[test_idx] if eval_e is not None else None,

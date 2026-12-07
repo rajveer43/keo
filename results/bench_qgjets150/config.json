@@ -1,0 +1,137 @@
+{
+  "name": "bench_qgjets150",
+  "dataset": "qgjets150",
+  "normalize": null,
+  "n": [
+    null
+  ],
+  "k": [
+    1024,
+    4096,
+    16384
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "baseline_iterations": 25,
+  "train_eval_subset": 200000,
+  "threads": null,
+  "warmup": true,
+  "runs": [
+    {
+      "algo": "lloyd",
+      "backend": "reference",
+      "budgets": [
+        1,
+        2,
+        3,
+        5,
+        10,
+        25
+      ],
+      "params": {},
+      "adapter": null
+    },
+    {
+      "algo": "emeans",
+      "backend": "reference",
+      "budgets": [
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        8.0,
+        12.8
+      ],
+      "params": {
+        "recipe": "official"
+      },
+      "adapter": null
+    },
+    {
+      "algo": "omeans",
+      "backend": "reference",
+      "budgets": [
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        8.0,
+        12.8
+      ],
+      "params": {
+        "recipe": "official",
+        "cell_size": 32,
+        "nprobe": 12
+      },
+      "adapter": null,
+      "k": [
+        1024
+      ]
+    },
+    {
+      "algo": "omeans",
+      "backend": "reference",
+      "budgets": [
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        8.0,
+        12.8
+      ],
+      "params": {
+        "recipe": "official"
+      },
+      "adapter": null,
+      "k": [
+        4096,
+        16384
+      ]
+    },
+    {
+      "algo": "lloyd",
+      "backend": "official",
+      "budgets": [
+        25
+      ],
+      "params": {},
+      "adapter": "faiss_lloyd_cpu"
+    },
+    {
+      "algo": "emeans",
+      "backend": "official",
+      "budgets": [
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        8.0,
+        12.8
+      ],
+      "params": {},
+      "adapter": "official_emeans_cpu"
+    },
+    {
+      "algo": "omeans",
+      "backend": "official",
+      "budgets": [
+        1.0,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        8.0,
+        12.8
+      ],
+      "params": {},
+      "adapter": "official_omeans"
+    }
+  ]
+}

@@ -127,6 +127,11 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         for e in r["energy_counts"]["train"]:
             c = r["energy_counts"]
             typer.echo(f"  {e:>8s}  {c['train'].get(e, 0):6d} {c['val'].get(e, 0):6d} {c['test'].get(e, 0):6d}")
+    for name, by_split in r.get("side_arrays", {}).items():
+        typer.echo(f"side array {name!r} (never a feature):")
+        for split, st in by_split.items():
+            extra = f" counts={st['counts']}" if "counts" in st else ""
+            typer.echo(f"  {split:5s} n={st['n']} min={st['min']:g} median={st['median']:g} mean={st['mean']:.4g} max={st['max']:g}{extra}")
     s = r["sizes"]
     typer.echo(f"split sizes      : train={s['train']} val={s['val']} test={s['test']}")
 

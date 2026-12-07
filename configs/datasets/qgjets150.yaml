@@ -1,0 +1,35 @@
+# Quark-Gluon jets, primary vector (qgjets150): 50 strongest particles, 3 values each.
+# Komiske, Metodiev, Thaler: "Pythia8 Quark and Gluon Jets for Energy Flow", Zenodo 3164691 (DOI 10.5281/zenodo.3164691,
+# CC BY 4.0). The 20 files without charm and bottom jets (QG_jets.npz, QG_jets_1..19.npz), 2,000,000 simulated jets,
+# Pythia 8.226, sqrt(s) = 14 TeV, anti-kT R = 0.4, jet pT 500-550 GeV, |y| < 1.7. md5s are in scripts/build_qg_jets.py.
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A66. Vector recipe: A67.
+# Each jet is centred (pT-weighted mean rapidity, circular mean phi), its particles are sorted by pT (the source order is
+# not sorted) and the 50 strongest are kept as (log1p(pT/GeV), dy, dphi); empty slots are zero. The particle id is dropped.
+# Features are z-scored with train-only statistics (A60).
+# Rebuild: python scripts/build_qg_jets.py --variant qgjets150
+# sha256 is the built file's, trust-on-first-use (A31). 100,000 jets are held out (seed 0, the same jets in every
+# variant); prepare() splits them 50/50 into validation and test.
+# Side arrays: label (0 gluon, 1 quark) and nconst (particles in the jet, before any cut). They are never features.
+# Measured (A70): 1,900,000 train / 50,000 val / 50,000 test; 22.4 % of entries zero; no duplicates; max |z| 11.4.
+name: qgjets150
+description: Quark-Gluon jets, top 50 particles (log1p pT, dy, dphi), z-score
+source:
+  type: local
+  filename: qgjets150.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "131801ba0bbb640861c00a17add4adc0c038a06608b690b7aa1e99fe72d53c8a"
+  expected_bytes: 1206008192
+d: 150
+n_train: 1900000
+n_eval: 100000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [1024, 4096, 16384]
+n_subset_grid: [null]
+min_points_per_cluster: 8

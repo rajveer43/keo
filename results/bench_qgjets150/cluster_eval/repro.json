@@ -1,0 +1,546 @@
+{
+ "max_rel_diff": 0.0,
+ "all_exact": true,
+ "rows": [
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 1.0,
+   "test_mse": 94.01469033876525,
+   "stored": 94.01469033876525,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 2.0,
+   "test_mse": 91.48005827677908,
+   "stored": 91.48005827677908,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 3.0,
+   "test_mse": 90.54486401416874,
+   "stored": 90.54486401416874,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 5.0,
+   "test_mse": 89.81365485852595,
+   "stored": 89.81365485852595,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 10.0,
+   "test_mse": 89.28920014559087,
+   "stored": 89.28920014559087,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "lloyd",
+   "budget": 25.0,
+   "test_mse": 89.0162847304384,
+   "stored": 89.0162847304384,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 1.0,
+   "test_mse": 89.40237897281536,
+   "stored": 89.40237897281536,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 1.5,
+   "test_mse": 89.21468670373915,
+   "stored": 89.21468670373915,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 2.0,
+   "test_mse": 89.12870140922603,
+   "stored": 89.12870140922603,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 3.0,
+   "test_mse": 89.01064057409157,
+   "stored": 89.01064057409157,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 5.0,
+   "test_mse": 88.9827714354661,
+   "stored": 88.9827714354661,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 8.0,
+   "test_mse": 88.93145919763394,
+   "stored": 88.93145919763394,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "emeans",
+   "budget": 12.8,
+   "test_mse": 88.95379501836533,
+   "stored": 88.95379501836533,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 1.0,
+   "test_mse": 89.29175377830553,
+   "stored": 89.29175377830553,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 1.5,
+   "test_mse": 89.19557061634437,
+   "stored": 89.19557061634437,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 2.0,
+   "test_mse": 89.07571047733299,
+   "stored": 89.07571047733299,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 3.0,
+   "test_mse": 89.01461066456221,
+   "stored": 89.01461066456221,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 5.0,
+   "test_mse": 89.00613513538998,
+   "stored": 89.00613513538998,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 8.0,
+   "test_mse": 88.94886802935451,
+   "stored": 88.94886802935451,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 1024,
+   "algo": "omeans",
+   "budget": 12.8,
+   "test_mse": 88.9764668945585,
+   "stored": 88.9764668945585,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 1.0,
+   "test_mse": 89.3324234888624,
+   "stored": 89.3324234888624,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 2.0,
+   "test_mse": 86.84835628657699,
+   "stored": 86.84835628657699,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 3.0,
+   "test_mse": 85.98363049520147,
+   "stored": 85.98363049520147,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 5.0,
+   "test_mse": 85.33466976774594,
+   "stored": 85.33466976774594,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 10.0,
+   "test_mse": 84.88273407115794,
+   "stored": 84.88273407115794,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "lloyd",
+   "budget": 25.0,
+   "test_mse": 84.67622320679641,
+   "stored": 84.67622320679641,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 1.0,
+   "test_mse": 85.17706434731012,
+   "stored": 85.17706434731012,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 1.5,
+   "test_mse": 84.83106844766685,
+   "stored": 84.83106844766685,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 2.0,
+   "test_mse": 84.63450072330218,
+   "stored": 84.63450072330218,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 3.0,
+   "test_mse": 84.5448473909038,
+   "stored": 84.5448473909038,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 5.0,
+   "test_mse": 84.46728241714034,
+   "stored": 84.46728241714034,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 8.0,
+   "test_mse": 84.37439180459846,
+   "stored": 84.37439180459846,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "emeans",
+   "budget": 12.8,
+   "test_mse": 84.36745536815484,
+   "stored": 84.36745536815484,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 1.0,
+   "test_mse": 84.99099365550414,
+   "stored": 84.99099365550414,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 1.5,
+   "test_mse": 84.81586834898468,
+   "stored": 84.81586834898468,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 2.0,
+   "test_mse": 84.64302527116217,
+   "stored": 84.64302527116217,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 3.0,
+   "test_mse": 84.5110555645769,
+   "stored": 84.5110555645769,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 5.0,
+   "test_mse": 84.49165784619657,
+   "stored": 84.49165784619657,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 8.0,
+   "test_mse": 84.3957187917858,
+   "stored": 84.3957187917858,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 4096,
+   "algo": "omeans",
+   "budget": 12.8,
+   "test_mse": 84.38025642835734,
+   "stored": 84.38025642835734,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 1.0,
+   "test_mse": 85.36672596474335,
+   "stored": 85.36672596474335,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 2.0,
+   "test_mse": 83.21356229053457,
+   "stored": 83.21356229053457,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 3.0,
+   "test_mse": 82.50846565761171,
+   "stored": 82.50846565761171,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 5.0,
+   "test_mse": 82.0165088503844,
+   "stored": 82.0165088503844,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 10.0,
+   "test_mse": 81.70185385129945,
+   "stored": 81.70185385129945,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "lloyd",
+   "budget": 25.0,
+   "test_mse": 81.5734398245375,
+   "stored": 81.5734398245375,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 1.0,
+   "test_mse": 81.79470277134368,
+   "stored": 81.79470277134368,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 1.5,
+   "test_mse": 81.59142532597157,
+   "stored": 81.59142532597157,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 2.0,
+   "test_mse": 81.21419185612773,
+   "stored": 81.21419185612773,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 3.0,
+   "test_mse": 81.06673244037229,
+   "stored": 81.06673244037229,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 5.0,
+   "test_mse": 80.93254678878417,
+   "stored": 80.93254678878417,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 8.0,
+   "test_mse": 80.92090659388225,
+   "stored": 80.92090659388225,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "emeans",
+   "budget": 12.8,
+   "test_mse": 80.97616771055884,
+   "stored": 80.97616771055884,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 1.0,
+   "test_mse": 81.59027626967163,
+   "stored": 81.59027626967163,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 1.5,
+   "test_mse": 81.41893125731939,
+   "stored": 81.41893125731939,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 2.0,
+   "test_mse": 81.23341761373008,
+   "stored": 81.23341761373008,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 3.0,
+   "test_mse": 81.045931159807,
+   "stored": 81.045931159807,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 5.0,
+   "test_mse": 80.96908712585626,
+   "stored": 80.96908712585626,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 8.0,
+   "test_mse": 80.89408954855678,
+   "stored": 80.89408954855678,
+   "rel_diff": 0.0,
+   "exact": true
+  },
+  {
+   "k": 16384,
+   "algo": "omeans",
+   "budget": 12.8,
+   "test_mse": 81.01066694370576,
+   "stored": 81.01066694370576,
+   "rel_diff": 0.0,
+   "exact": true
+  }
+ ]
+}

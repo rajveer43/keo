@@ -1,0 +1,25 @@
+# Quark-Gluon jets (qgfeat7): K-means vs e-means vs o-means, 3 seeds, k in {1024, 4096, 16384} (issue #8, A68).
+# Jet data, not embeddings: reported separately (A59). Same protocol and budgets as bench_higgs28; reference
+# e-means/o-means use recipe=official (A52). Official Lloyd runs only the Lloyd@25 budget; official o-means is
+# unavailable here and lands in skipped.json. train_eval_subset affects only the train-MSE and cluster-count columns.
+# o-means index (A69):
+#   k       library default (nlist, nprobe, cell 128)   used (nlist, nprobe, cell)   nominal comparisons = nlist + nprobe*cell
+#   1024    16, 16, 128 -> exact search                 32, 12, 32  (override)       416 = 40.6 % of k
+#   4096    32, 16, 128                                 library default              2080 = 50.8 % of k (as on HIGGS)
+#   16384   128, 16, 128                                library default              2176 = 13.3 % of k
+name: bench_qgfeat7
+dataset: qgfeat7
+n: [null]
+k: [1024, 4096, 16384]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: 200000
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, k: [1024], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official, cell_size: 32, nprobe: 12}}
+  - {algo: omeans, backend: reference, k: [4096, 16384], budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: lloyd,  backend: official,  budgets: [25]}
+  - {algo: emeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}
+  - {algo: omeans, backend: official,  budgets: [1, 1.5, 2, 3, 5, 8, 12.8]}

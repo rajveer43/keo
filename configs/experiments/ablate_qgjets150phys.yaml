@@ -1,0 +1,14 @@
+# Sensitivity check for the Quark-Gluon vector recipe (issue #8, A67): physical scaling (pT share, dy/0.4, dphi/0.4) and no z-score. k = 4096, 3 seeds, reference backend only.
+# Judged against its OWN Lloyd@25; MSE values of different recipes are not comparable. o-means: library defaults (A69).
+name: ablate_qgjets150phys
+dataset: qgjets150phys
+n: [null]
+k: [4096]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: 200000
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}

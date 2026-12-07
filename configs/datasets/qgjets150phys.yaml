@@ -1,0 +1,33 @@
+# Quark-Gluon jets, sensitivity check: physical scaling, no per-column rescaling.
+# Komiske, Metodiev, Thaler: "Pythia8 Quark and Gluon Jets for Energy Flow", Zenodo 3164691 (DOI 10.5281/zenodo.3164691,
+# CC BY 4.0). The 20 files without charm and bottom jets (QG_jets.npz, QG_jets_1..19.npz), 2,000,000 simulated jets,
+# Pythia 8.226, sqrt(s) = 14 TeV, anti-kT R = 0.4, jet pT 500-550 GeV, |y| < 1.7. md5s are in scripts/build_qg_jets.py.
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A66. Vector recipe: A67.
+# As qgjets150, but each particle is (pT share of the jet, dy/0.4, dphi/0.4) and nothing is z-scored.
+# Rebuild: python scripts/build_qg_jets.py --variant qgjets150phys
+# sha256 is the built file's, trust-on-first-use (A31). 100,000 jets are held out (seed 0, the same jets in every
+# variant); prepare() splits them 50/50 into validation and test.
+# Side arrays: label (0 gluon, 1 quark) and nconst (particles in the jet, before any cut). They are never features.
+# Measured (A70): 28 duplicate train rows; 1 eval row also in train, so the test set has 49,999 rows.
+name: qgjets150phys
+description: Quark-Gluon jets, top 50 particles (pT share, dy/R, dphi/R), no z-score (sensitivity)
+source:
+  type: local
+  filename: qgjets150phys.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "9903cc0963733d57429cafb402f44cefe5b6c8da4bf27056f4661069831a865c"
+  expected_bytes: 1206008192
+d: 150
+n_train: 1900000
+n_eval: 100000
+normalize: false
+standardize: false
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8

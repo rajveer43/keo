@@ -31,6 +31,7 @@ class SourceConfig:
     train_energy_key: str = ""  # optional per-row label vectors stored next to the features (CaloChallenge incident energy)
     eval_energy_key: str = ""
     data_dir: str = ""  # share another dataset's folder under data/ (preprocessing variants of one file); default: own name
+    side_arrays: tuple[str, ...] = ()  # per-row extras stored as <train_key>_<name> / <eval_key>_<name>, never features (A66)
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ def parse_dataset_config(raw: dict[str, Any], where: str = "<dict>") -> DatasetC
         train_energy_key=str(src_raw.get("train_energy_key") or ""),
         eval_energy_key=str(src_raw.get("eval_energy_key") or ""),
         data_dir=str(src_raw.get("data_dir") or ""),
+        side_arrays=tuple(str(x) for x in (src_raw.get("side_arrays") or ())),
     )
     if bool(source.train_energy_key) != bool(source.eval_energy_key):
         raise ConfigError(f"{where}: set both source.train_energy_key and source.eval_energy_key, or neither")

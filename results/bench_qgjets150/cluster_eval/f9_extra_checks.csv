@@ -1,0 +1,37 @@
+k,algo,backend,seed,passes,scans,censored,crossed,min_budget,best_rel,experiment,dataset,variant
+4096,emeans,official,0,1.8306720479275371,1.8306720479275371,False,True,1.0,-0.0039042534000451657,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,official,1,1.878956630360842,1.878956630360842,False,True,1.0,-0.0035052807297247953,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,official,2,1.898757668505435,1.898757668505435,False,True,1.0,-0.003330583625815082,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,reference,0,1.89387249705139,1.8290900963522512,False,True,1.0,-0.0036464526516197878,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,reference,1,1.9620390577151072,1.8949249301156228,False,True,1.0,-0.003631040427826314,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,reference,2,2.0567255774337867,1.986372572839799,False,True,1.0,-0.0038143977755707575,bench_qgjets150,qgjets150,main: 50 particles
+4096,omeans,reference,0,1.9039650992898725,1.2441033471802414,False,True,1.0,-0.0034952760908603057,bench_qgjets150,qgjets150,main: 50 particles
+4096,omeans,reference,1,1.907816612775533,1.2468028432213827,False,True,1.0,-0.0034163291148703026,bench_qgjets150,qgjets150,main: 50 particles
+4096,omeans,reference,2,1.9131667590662818,1.2306867079780637,False,True,1.0,-0.0032820606186837065,bench_qgjets150,qgjets150,main: 50 particles
+4096,emeans,reference,0,2.8761823726073534,2.7777987701018283,False,True,1.0,-0.0021898964591725465,ablate_qgjets96,qgjets96,32 particles
+4096,emeans,reference,1,2.580716712267809,2.492439901444804,False,True,1.0,-0.0024214752402274436,ablate_qgjets96,qgjets96,32 particles
+4096,emeans,reference,2,2.8536529626142935,2.7560400082215417,False,True,1.0,-0.0023285059489880416,ablate_qgjets96,qgjets96,32 particles
+4096,omeans,reference,0,2.714734099303845,1.6723680105589989,False,True,1.0,-0.002201560544717792,ablate_qgjets96,qgjets96,32 particles
+4096,omeans,reference,1,2.4762964491624024,1.5197423444830733,False,True,1.0,-0.002670113751711744,ablate_qgjets96,qgjets96,32 particles
+4096,omeans,reference,2,2.7293760821692397,1.591406303036739,False,True,1.0,-0.0024447726502018438,ablate_qgjets96,qgjets96,32 particles
+4096,emeans,reference,0,1.1004435450368637,1.0765831792228786,False,True,1.0,-0.00792341154484428,ablate_qgjets300,qgjets300,100 particles
+4096,emeans,reference,1,1.1445180194130888,1.1176297836036406,False,True,1.0,-0.00921417146425838,ablate_qgjets300,qgjets300,100 particles
+4096,emeans,reference,2,1.0625484236333314,1.0412914127701676,False,True,1.0,-0.00874220604141892,ablate_qgjets300,qgjets300,100 particles
+4096,omeans,reference,0,1.0,0.7548525934159128,True,True,1.0,-0.007811104125083789,ablate_qgjets300,qgjets300,100 particles
+4096,omeans,reference,1,1.0,0.7768920660721629,True,True,1.0,-0.008850259869721279,ablate_qgjets300,qgjets300,100 particles
+4096,omeans,reference,2,1.0,0.7312541764751234,True,True,1.0,-0.008737565056166647,ablate_qgjets300,qgjets300,100 particles
+4096,emeans,reference,0,1.0080220823604682,0.9905109737466012,False,True,1.0,-0.007236322618263292,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,emeans,reference,1,1.0,0.98304,True,True,1.0,-0.007951815026271871,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,emeans,reference,2,1.1142741250532706,1.0894636129506636,False,True,1.0,-0.007260884776345571,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,omeans,reference,0,1.0,0.8319788752826891,True,True,1.0,-0.0076378522913467485,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,omeans,reference,1,1.0,0.9903335666375411,True,True,1.0,-0.007851646262465673,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,omeans,reference,2,1.0,0.8708778091591283,True,True,1.0,-0.0067426298345829114,ablate_qgjets150phys,qgjets150phys,"50 particles, physical scale"
+4096,emeans,official,0,1.7588622140054175,1.7588622140054175,False,True,1.0,-0.014210475331686031,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,emeans,official,1,1.8516380724789143,1.8516380724789143,False,True,1.0,-0.01308806294051585,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,emeans,official,2,1.7015964296367418,1.7015964296367418,False,True,1.0,-0.01947117073686304,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,emeans,reference,0,1.6777591366636393,1.669616347700663,False,True,1.0,-0.01796355098601262,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,emeans,reference,1,1.6863650839922368,1.678224759047864,False,True,1.0,-0.014348315998008052,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,emeans,reference,2,1.5129489344510485,1.5047589577249123,False,True,1.0,-0.017187083738994986,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,omeans,reference,0,1.7165672455875611,0.9636613319272331,False,True,1.0,-0.01687076995226713,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,omeans,reference,1,1.7571328946572797,1.005280710264911,False,True,1.0,-0.013075745241641588,bench_qgfeat7,qgfeat7,7 summary numbers
+4096,omeans,reference,2,1.57205943427464,0.8912153862476888,False,True,1.0,-0.01638378339729887,bench_qgfeat7,qgfeat7,7 summary numbers

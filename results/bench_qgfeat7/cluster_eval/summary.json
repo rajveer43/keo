@@ -1,0 +1,136 @@
+{
+ "matched_passes": 3.0,
+ "particle_count_alone_bits": 0.29317974056299556,
+ "repro_exact": true,
+ "by_k": {
+  "1024": {
+   "lloyd": {
+    "label_bits": 0.3207665313532154,
+    "particle_count_variance_explained": 0.961593418192074,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_10_vs_25": 0.5538845002522671
+   },
+   "emeans": {
+    "label_bits": 0.32083857456351517,
+    "particle_count_variance_explained": 0.9622207964926691,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.3069336344878048,
+    "matched_share_vs_lloyd25": 0.4450031578947368,
+    "gap_by_group": {
+     "all jets": -0.011541107407911477,
+     "quark": -0.010174337137162759,
+     "gluon": -0.012920245253892793,
+     "1-30 particles": -0.0001503146683140555,
+     "31-41 particles": -0.0009780016007897574,
+     "42-55 particles": -0.018136558525454927,
+     "56+ particles": -0.023377698887447118
+    }
+   },
+   "omeans": {
+    "label_bits": 0.3213736116041438,
+    "particle_count_variance_explained": 0.9623050273526375,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.30765526830121714,
+    "matched_share_vs_lloyd25": 0.44905684210526314,
+    "gap_by_group": {
+     "all jets": -0.011938341663541352,
+     "quark": -0.011751736358413534,
+     "gluon": -0.012126635515163908,
+     "1-30 particles": -0.003549935828174311,
+     "31-41 particles": -0.0015841982771153118,
+     "42-55 particles": -0.012396716592067092,
+     "56+ particles": -0.026239011881343033
+    }
+   }
+  },
+  "4096": {
+   "lloyd": {
+    "label_bits": 0.32746514468904697,
+    "particle_count_variance_explained": 0.9780490885942095,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_10_vs_25": 0.5764432984544906
+   },
+   "emeans": {
+    "label_bits": 0.32779606259183913,
+    "particle_count_variance_explained": 0.9784554262100259,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.25860871404976127,
+    "matched_share_vs_lloyd25": 0.38978368421052634,
+    "gap_by_group": {
+     "all jets": -0.007793747051513922,
+     "quark": -0.01203469350453279,
+     "gluon": -0.0034078340384047223,
+     "1-30 particles": -0.009420873099516336,
+     "31-41 particles": -0.006986715111363617,
+     "42-55 particles": -0.004500608865009248,
+     "56+ particles": -0.009847640196548268
+    }
+   },
+   "omeans": {
+    "label_bits": 0.3277981972878752,
+    "particle_count_variance_explained": 0.9784555668383116,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.2586090455250035,
+    "matched_share_vs_lloyd25": 0.3897815789473684,
+    "gap_by_group": {
+     "all jets": -0.007793803791252052,
+     "quark": -0.0120350301963702,
+     "gluon": -0.003407601256554371,
+     "1-30 particles": -0.009420225275902805,
+     "31-41 particles": -0.006987706890552725,
+     "42-55 particles": -0.004500608865009248,
+     "56+ particles": -0.009847640196548268
+    }
+   }
+  },
+  "16384": {
+   "lloyd": {
+    "label_bits": 0.32711204493292523,
+    "particle_count_variance_explained": 0.9873225210095667,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_10_vs_25": 0.6744824074829259
+   },
+   "emeans": {
+    "label_bits": 0.32785235513991906,
+    "particle_count_variance_explained": 0.987437140523386,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.24261394003470077,
+    "matched_share_vs_lloyd25": 0.3741321052631579,
+    "gap_by_group": {
+     "all jets": -0.0004143017113642511,
+     "quark": -0.0015832018991660535,
+     "gluon": 0.0008144004862624676,
+     "1-30 particles": 0.004355520806122337,
+     "31-41 particles": -0.002243383226037454,
+     "42-55 particles": -0.0060357922620517535,
+     "56+ particles": 0.0018339585804159064
+    }
+   },
+   "omeans": {
+    "label_bits": 0.32849637985527824,
+    "particle_count_variance_explained": 0.9874354232959768,
+    "empty": 0.0,
+    "under_10": 0.0,
+    "ari_vs_lloyd25": 0.24239038136471502,
+    "matched_share_vs_lloyd25": 0.3739736842105263,
+    "gap_by_group": {
+     "all jets": -0.0014651222123294172,
+     "quark": -0.0022898841659242386,
+     "gluon": -0.000598164677822699,
+     "1-30 particles": 0.0007175865526352077,
+     "31-41 particles": -0.006070526788480968,
+     "42-55 particles": -0.005834201392168281,
+     "56+ particles": 0.004285238149380977
+    }
+   }
+  }
+ }
+}

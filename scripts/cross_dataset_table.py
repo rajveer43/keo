@@ -6,7 +6,7 @@ For every seed, the point where relative test MSE vs the reference Lloyd@25 firs
 interpolation over the budgets; the table reports the median over seeds (min/max alongside). A seed that is already
 at or below 0 at the smallest budget is "censored": its value is that budget, an upper bound (see seeds_censored).
 Writes results/cross_dataset/tables/match_lloyd25.csv and prints one table per dataset group. Groups are never pooled
-(docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), and calorimeter voxel energies (CaloChallenge).
+(docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), calorimeter voxel energies (CaloChallenge), and jet data (Quark-Gluon).
 """
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ def group_of(dataset: str) -> str:
         return "calorimeter voxel energies"
     if dataset.startswith("higgs"):
         return "tabular physics features"
+    if dataset.startswith("qg"):
+        return "jet data"
     return "embeddings"
 
 
@@ -81,7 +83,7 @@ def main(argv: list[str]) -> None:
     t.to_csv(out / "match_lloyd25.csv", index=False)
     show = t[t.backend.eq("reference") | t.algo.eq("emeans")].copy()
     cols = ["dataset", "n", "k", "algo", "backend", "seeds_matched", "seeds_censored", "passes_med", "scans_med"]
-    for grp in ("embeddings", "tabular physics features", "calorimeter voxel energies"):
+    for grp in ("embeddings", "tabular physics features", "calorimeter voxel energies", "jet data"):
         part = show[show.group.eq(grp)]
         if not part.empty:
             print(f"\n== {grp} ==")

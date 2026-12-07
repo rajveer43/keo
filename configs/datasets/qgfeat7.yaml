@@ -1,0 +1,35 @@
+# Quark-Gluon jets, summary vector (qgfeat7): 7 numbers per jet.
+# Komiske, Metodiev, Thaler: "Pythia8 Quark and Gluon Jets for Energy Flow", Zenodo 3164691 (DOI 10.5281/zenodo.3164691,
+# CC BY 4.0). The 20 files without charm and bottom jets (QG_jets.npz, QG_jets_1..19.npz), 2,000,000 simulated jets,
+# Pythia 8.226, sqrt(s) = 14 TeV, anti-kT R = 0.4, jet pT 500-550 GeV, |y| < 1.7. md5s are in scripts/build_qg_jets.py.
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A66. Vector recipe: A67.
+# From all particles of the centred jet: number of particles, scalar sum pT, invariant mass (massless particles), width
+# sum z*dR, pTD sqrt(sum pT^2)/sum pT, Les Houches angularity sum z*sqrt(dR/0.4), largest z. z = pT/sum pT.
+# Features are z-scored with train-only statistics (A60).
+# Rebuild: python scripts/build_qg_jets.py --variant qgfeat7
+# sha256 is the built file's, trust-on-first-use (A31). 100,000 jets are held out (seed 0, the same jets in every
+# variant); prepare() splits them 50/50 into validation and test.
+# Side arrays: label (0 gluon, 1 quark) and nconst (particles in the jet, before any cut). They are never features.
+# Measured (A70): 1,900,000 train / 50,000 val / 50,000 test; no duplicates; max |z| 6.1.
+name: qgfeat7
+description: Quark-Gluon jets, 7 summary features, z-score
+source:
+  type: local
+  filename: qgfeat7.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "db7a8521e7de3f1707df229343d325f1c19425dde0cbb02ef9cc9f8c3445ab85"
+  expected_bytes: 62008192
+d: 7
+n_train: 1900000
+n_eval: 100000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [1024, 4096, 16384]
+n_subset_grid: [null]
+min_points_per_cluster: 8
