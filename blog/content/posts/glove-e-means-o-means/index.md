@@ -2,6 +2,10 @@
 title: "Rethinking K-Means: How e-Means and o-Means Reduce Clustering Computation"
 description: "How incremental centroid updates and approximate nearest-centroid search can reduce the computational cost of clustering, tested on 1.18 million GloVe embeddings, three more embedding datasets and one physics dataset."
 date: 2026-11-29
+seoTitle: "k-means vs e-means vs o-means: A Benchmark"
+seoDescription: "Can e-means and o-means match 25 iterations of k-means in a few passes? Preliminary benchmark on GloVe embeddings, three more embedding sets and HIGGS."
+image: "og.png"
+imageAlt: "Charts of the gap to k-means against passes over GloVe data for k-means, e-means and o-means"
 draft: false
 math: true
 tags: ["k-means", "clustering", "faiss", "benchmarking", "GloVe", "NYTimes", "Fashion-MNIST", "GIST", "HIGGS"]

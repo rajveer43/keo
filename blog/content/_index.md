@@ -1,4 +1,4 @@
 ---
 title: "KEO"
-description: "A reproducible benchmark of k-means, e-means and o-means on GloVe-100."
+description: "A reproducible k-means benchmark comparing e-means and o-means for large-scale clustering on embedding and particle physics data. Preliminary results."
 ---

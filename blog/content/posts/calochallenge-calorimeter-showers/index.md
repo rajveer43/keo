@@ -2,6 +2,10 @@
 title: "Clustering a Particle Detector: e-Means and o-Means on CaloChallenge 2022 Dataset 1 (ATLAS Photon and Pion Showers)"
 description: "What happens when e-means and o-means are tested on detector data instead of embeddings? We benchmark them on 121,000 simulated photon showers (368 voxels each) and 120,800 pion showers (533 voxels each) from CaloChallenge 2022, Dataset 1."
 date: 2026-12-01
+seoTitle: "e-means and o-means on CaloChallenge Showers"
+seoDescription: "A clustering benchmark on CaloChallenge 2022 Dataset 1: e-means and o-means against k-means on simulated photon and pion showers in a particle detector."
+image: "og.png"
+imageAlt: "Projection of simulated photon showers with k-means, e-means and o-means centroids"
 draft: false
 math: true
 tags: ["k-means", "clustering", "faiss", "benchmarking", "CaloChallenge", "calorimeter", "particle physics", "ATLAS"]

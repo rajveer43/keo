@@ -2,6 +2,10 @@
 title: "Clustering Two Million Particle Jets: e-Means and o-Means on the Quark-Gluon Jet Dataset"
 description: "How much work do e-means and o-means need to match k-means on simulated particle jets? We benchmark them on 1.9 million training jets from the Komiske, Metodiev and Thaler Quark-Gluon dataset, turned into numbers in two main ways."
 date: 2026-12-05
+seoTitle: "e-means and o-means on Quark-Gluon Jets"
+seoDescription: "How much work do e-means and o-means need to match k-means? A clustering benchmark on 1.9 million simulated quark and gluon training jets from physics."
+image: "og.png"
+imageAlt: "Typical jets of four k-means clusters and the closest e-means clusters"
 draft: false
 math: true
 tags: ["k-means", "clustering", "faiss", "benchmarking", "quark-gluon", "jets", "particle physics", "high energy physics"]

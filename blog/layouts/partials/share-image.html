@@ -1,0 +1,12 @@
+{{- /* 1200x630 share image: the page's `image` bundle file, else the site default. */ -}}
+{{- $url := "og/default.png" | absURL -}}
+{{- $alt := "KEO logo: a benchmark of k-means, e-means and o-means" -}}
+{{- with .Params.image -}}
+  {{- with $.Resources.GetMatch . -}}
+    {{- $url = .Permalink -}}
+    {{- $alt = $.Params.imageAlt | default $.Title -}}
+  {{- else -}}
+    {{- errorf "share image %q not found for %s" . $.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "url" $url "alt" $alt) -}}

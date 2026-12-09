@@ -1,0 +1,53 @@
+{{- $author := dict "@type" "Person" "name" site.Params.author "url" "https://github.com/rajveer43" -}}
+{{- $blocks := slice -}}
+
+{{- if .IsHome -}}
+  {{- $blocks = $blocks | append (dict
+    "@context" "https://schema.org" "@type" "WebSite"
+    "name" site.Title "url" .Permalink "description" (.Description | default site.Params.description)) -}}
+  {{- $blocks = $blocks | append (dict
+    "@context" "https://schema.org" "@type" "SoftwareSourceCode"
+    "name" site.Title
+    "description" site.Params.description
+    "url" .Permalink
+    "codeRepository" site.Params.repo
+    "programmingLanguage" "Python"
+    "version" site.Params.version
+    "license" (printf "https://spdx.org/licenses/%s.html" site.Params.license)
+    "identifier" (dict "@type" "PropertyValue" "propertyID" "DOI" "value" site.Params.doi)
+    "author" $author) -}}
+  {{- if hugo.Data.findings.higgs -}}
+    {{- $blocks = $blocks | append (dict
+      "@context" "https://schema.org" "@type" "VideoObject"
+      "name" "How 4,096 clusters form on HIGGS"
+      "description" "Cluster formation on the HIGGS dataset, drawn from the stored results of the KEO benchmark run (seed 0). Dots are interpolated between measured passes."
+      "thumbnailUrl" ("video/higgs28-clusters-poster.jpg" | absURL)
+      "contentUrl" ("video/higgs28-clusters.mp4" | absURL)
+      "duration" "PT1M6S"
+      "uploadDate" "2026-11-30T18:45:27+05:30") -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and .IsPage (eq .Section "posts") -}}
+  {{- $image := partial "share-image.html" . -}}
+  {{- $blocks = $blocks | append (dict
+    "@context" "https://schema.org" "@type" "BlogPosting"
+    "headline" .Title
+    "description" (.Params.seoDescription | default .Description)
+    "image" $image.url
+    "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
+    "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
+    "keywords" (delimit .Params.tags ", ")
+    "mainEntityOfPage" .Permalink
+    "author" $author) -}}
+  {{- $crumbs := slice
+    (dict "@type" "ListItem" "position" 1 "name" "Home" "item" site.Home.Permalink)
+    (dict "@type" "ListItem" "position" 2 "name" "Blog" "item" (site.GetPage "/blog").Permalink)
+    (dict "@type" "ListItem" "position" 3 "name" .Title "item" .Permalink) -}}
+  {{- $blocks = $blocks | append (dict
+    "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs) -}}
+{{- end -}}
+
+{{- range $blocks }}
+  <script type="application/ld+json">{{ . | jsonify | safeJS }}</script>
+{{- end }}
