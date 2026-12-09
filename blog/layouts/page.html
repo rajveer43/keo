@@ -7,4 +7,16 @@
   {{ if gt .WordCount 1200 }}<details class="toc"><summary>Contents</summary>{{ .TableOfContents }}</details>{{ end }}
   {{ .Content }}
 </article>
+{{ $related := where (where site.RegularPages "Section" "posts") "RelPermalink" "ne" .RelPermalink }}
+{{ if and (eq .Section "posts") $related }}
+<nav aria-label="Related posts">
+  <h2>Related posts</h2>
+  <ul class="posts">
+  {{ range $related.ByDate.Reverse }}
+    <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      <time>{{ .Date.Format "2 Jan 2006" }}</time></li>
+  {{ end }}
+  </ul>
+</nav>
+{{ end }}
 {{ end }}

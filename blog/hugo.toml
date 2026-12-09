@@ -2,9 +2,10 @@ baseURL = 'https://rajveer43.github.io/keo/'
 locale = 'en-us'
 title = 'KEO'
 disableKinds = ['taxonomy', 'term']
+enableGitInfo = true
 
 [params]
-  description = 'A reproducible benchmark of k-means, e-means and o-means on independent datasets.'
+  description = 'A reproducible k-means benchmark comparing e-means and o-means for large-scale clustering on embedding and particle physics data. Preliminary results.'
   homeTitle = 'KEO: a reproducible benchmark of k-means, e-means and o-means'
   tagline = 'Clustering benchmark'
   repo = 'https://github.com/rajveer43/keo'
@@ -14,6 +15,9 @@ disableKinds = ['taxonomy', 'term']
   version = '0.1.5'
   license = 'MIT'
   author = 'Rajveer Rathod'
+  # Paste the content value of each verification meta tag here; empty means no tag.
+  googleSiteVerification = ''
+  bingSiteVerification = ''
 
 [[menus.main]]
   name = 'Home'
