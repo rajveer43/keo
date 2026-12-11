@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 pytest.importorskip("matplotlib")
 pytest.importorskip("pandas")
 
-from qg_cluster_eval import (
+from qg_cluster_eval import (  # noqa: E402 (after the importorskip lines)
     greedy_match_share,
     group_gaps,
     held_out_information,

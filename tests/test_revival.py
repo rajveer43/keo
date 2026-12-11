@@ -21,7 +21,7 @@ def test_split_revival_mass_accounting_and_halving():
     S, N, C = _state()
     dead = dead_indices(N, 0.1).tolist()
     assert sorted(dead) == [3, 17, 40]
-    N0, S0 = N.clone(), S.clone()
+    N0 = N.clone()
     old_dead_mass = float(N0[dead].sum())
     st = revive_split(S, N, 0.1, np.random.default_rng(1))
     assert (st.n_dead, st.n_revived, st.n_skipped) == (3, 3, 0)

@@ -32,7 +32,7 @@ import pandas as pd  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from calo_cluster_eval import (
+from calo_cluster_eval import (  # noqa: E402 (needs the sys.path line above)
     ALGOS,
     EPOCHS,
     LLOYD_ITERS,

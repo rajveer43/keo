@@ -1,6 +1,5 @@
 """Adapter availability, isolation and the official e-means (the only official implementation runnable on CPU here)."""
 
-import json
 import subprocess
 import sys
 
@@ -13,7 +12,6 @@ from keo.algos.adapters import faiss_cpu, faiss_official, flash_kmeans
 from keo.algos.adapters._worker_client import AdapterUnavailable
 from keo.algos.adapters.registry import adapter_status, get_adapter
 from keo.algos.init import random_row_init
-from keo.metrics import mse
 
 # faiss.contrib.e_means arrived in faiss-cpu 1.16.0, which needs Python >= 3.10. Gate on the Python version, not on
 # whether the adapter loads, so that a broken faiss on a newer Python still fails here.

@@ -16,7 +16,6 @@ Usage: uv run python scripts/calo_cluster_eval.py {capture,analyze,ablation} {ph
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 import textwrap
@@ -140,7 +139,7 @@ class Ctx:
 
 # ======================================================================================================= capture
 def capture(ctx: Ctx) -> None:
-    prep, X, test = ctx.prep, ctx.prep.train, ctx.prep.test
+    X, test = ctx.prep.train, ctx.prep.test
     rows = ctx.rows()
     rows = rows[(rows.backend == "reference") & (rows.seed == SEED)]
     snaps, repro, worst = {}, [], 0.0
@@ -882,7 +881,7 @@ def fig_c3_c4(ctx: Ctx, A: Assignments, k: int) -> dict:
             for c, (L, im) in enumerate(zip(layers, row)):
                 a = ax[r, c]
                 a.grid(False)
-                h = a.imshow(
+                a.imshow(
                     im,
                     aspect="auto",
                     cmap="viridis" if th.name == "light" else "magma",
@@ -1379,7 +1378,7 @@ def ablation(ctx: Ctx) -> None:
                         if np.isfinite(m):
                             a.hlines(m, x0 - 0.12, x0 + 0.12, color=c, lw=1.6)
                 a.set_xticks(range(len(labels)))
-                a.set_xticklabels([textwrap.fill(l, 14) for l in labels], fontsize=7.5)
+                a.set_xticklabels([textwrap.fill(label, 14) for label in labels], fontsize=7.5)
                 a.set_ylim(0, top * 1.25)
                 a.set_ylabel("passes to match" if col == "passes" else "full scans to match")
                 if i == 0:

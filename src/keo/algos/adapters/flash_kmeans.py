@@ -18,7 +18,6 @@ import numpy as np
 
 from keo.algos.adapters._worker_client import AdapterUnavailable
 from keo.algos.base import Budget, FitResult
-from keo.algos.init import random_row_init
 
 
 def is_available() -> tuple[bool, str]:

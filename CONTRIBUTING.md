@@ -51,7 +51,7 @@ Use short, imperative subject lines, such as `Fix dead-cluster count for empty b
 
 ### Code style
 
-- Follow the style of the surrounding code. There is no formatter enforced yet; keep lines readable and avoid unrelated reformatting in your diff.
+- Python code is formatted with black and linted with flake8, and CI checks both. Before opening a pull request, run `uv run black .` and `uv run flake8` (both need Python 3.11 or newer).
 - Use type hints on public functions.
 - Prefer clear names and short functions over comments that restate the code. Comment the *why*, especially where a choice follows a paper or the official implementation.
 - Do not add new required dependencies without discussing it first. The package is installed by researchers, and heavy dependencies cost them time.
