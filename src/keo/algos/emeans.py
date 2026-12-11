@@ -167,7 +167,9 @@ class EMeans:
             a0 = float(self.alpha0)
         elif self.recipe == "official":
             ca, ak, ab, an, at = laws.OFFICIAL_ALPHA  # re-evaluate at the (possibly overridden) B
-            a0 = min(max(ca * k**ak * B**ab * n**an * T**at, laws.OFFICIAL_ALPHA_CLAMP[0]), laws.OFFICIAL_ALPHA_CLAMP[1])
+            a0 = min(
+                max(ca * k**ak * B**ab * n**an * T**at, laws.OFFICIAL_ALPHA_CLAMP[0]), laws.OFFICIAL_ALPHA_CLAMP[1]
+            )
         else:
             a0 = laws.alpha0(n, k, T, B)
         nb = n // B  # batches per epoch (remainder points dropped each epoch, A2)

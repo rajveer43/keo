@@ -45,27 +45,44 @@ def test_omeans_within_few_percent_of_emeans_and_probe_logged(smoke_data):
             o = OMeans(cell_size=CELL).fit(train, K, Budget(epochs=T), seed=seed, init_centroids=C0)
             te_e, te_o = mse(test, e.centroids), mse(test, o.centroids)
             d = o.diagnostics
-            rows[T].append(dict(
-                o_vs_e=(te_o - te_e) / te_e, e_vs_l=(te_e - ll) / ll, o_vs_l=(te_o - ll) / ll,
-                missed=d["missed_nearest_mean"], frac_actual=d["assign_fraction_of_exact_actual"],
-                frac_nominal=d["assign_fraction_of_exact_nominal"],
-                passes_o=o.op_counts["assign_passes"], passes_e=e.op_counts["assign_passes"],
-                finish=d["finish"], nref=d["n_refresh"], nreb=d["n_rebuild"],
-                actual_cs=d["cell_size_actual_visited_mean"], ptrs=d["n_split_pointers"],
-            ))
+            rows[T].append(
+                dict(
+                    o_vs_e=(te_o - te_e) / te_e,
+                    e_vs_l=(te_e - ll) / ll,
+                    o_vs_l=(te_o - ll) / ll,
+                    missed=d["missed_nearest_mean"],
+                    frac_actual=d["assign_fraction_of_exact_actual"],
+                    frac_nominal=d["assign_fraction_of_exact_nominal"],
+                    passes_o=o.op_counts["assign_passes"],
+                    passes_e=e.op_counts["assign_passes"],
+                    finish=d["finish"],
+                    nref=d["n_refresh"],
+                    nreb=d["n_rebuild"],
+                    actual_cs=d["cell_size_actual_visited_mean"],
+                    ptrs=d["n_split_pointers"],
+                )
+            )
     ex = rows[2][0]
-    print(f"\nsmoke: n={N} k={K} d=100 | o-means nlist=64 nprobe=16 cell_size={CELL} (nominal 192/512 = 37.5% of exact)")
+    print(
+        f"\nsmoke: n={N} k={K} d=100 | o-means nlist=64 nprobe=16 cell_size={CELL} (nominal 192/512 = 37.5% of exact)"
+    )
     print("median over 5 seeds; rel. TEST MSE (negative = better); 'vs L25' = vs Lloyd@25")
-    print(" T | finish           | O vs E  | E vs L25 | O vs L25 | missed-nearest | assign ops/exact (actual|nominal) |"
-          " passes E -> O (incl. maintenance)")
+    print(
+        " T | finish           | O vs E  | E vs L25 | O vs L25 | missed-nearest | assign ops/exact (actual|nominal) |"
+        " passes E -> O (incl. maintenance)"
+    )
     for T in EPOCHS:
         r = rows[T]
         med = lambda key: float(np.median([x[key] for x in r]))  # noqa: E731
-        print(f" {T} | {r[0]['finish']:<16} | {med('o_vs_e'):+7.3%} | {med('e_vs_l'):+8.3%} | {med('o_vs_l'):+8.3%} | "
-              f"{med('missed'):13.3%} | {med('frac_actual'):.3f} | {med('frac_nominal'):.3f}"
-              f"{'':>22}| {med('passes_e'):.2f} -> {med('passes_o'):.2f}")
-    print(f"refresh/rebuild events (T=2, seed 0): {ex['nref']}/{ex['nreb']} ; split pointers at end: {ex['ptrs']} ; "
-          f"mean ACTUAL visited cell size {ex['actual_cs']:.1f} vs nominal {CELL}")
+        print(
+            f" {T} | {r[0]['finish']:<16} | {med('o_vs_e'):+7.3%} | {med('e_vs_l'):+8.3%} | {med('o_vs_l'):+8.3%} | "
+            f"{med('missed'):13.3%} | {med('frac_actual'):.3f} | {med('frac_nominal'):.3f}"
+            f"{'':>22}| {med('passes_e'):.2f} -> {med('passes_o'):.2f}"
+        )
+    print(
+        f"refresh/rebuild events (T=2, seed 0): {ex['nref']}/{ex['nreb']} ; split pointers at end: {ex['ptrs']} ; "
+        f"mean ACTUAL visited cell size {ex['actual_cs']:.1f} vs nominal {CELL}"
+    )
     for T in EPOCHS:
         assert abs(np.median([x["o_vs_e"] for x in rows[T]])) <= TOL, f"T={T}"
         assert all(np.isfinite(x["missed"]) for x in rows[T])

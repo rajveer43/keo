@@ -43,13 +43,16 @@ def real_gpu_count(faiss) -> int:
 def run_probe(w: Path, p: dict) -> int:
     import faiss
 
-    _write(w, {
-        "faiss_version": faiss.__version__,
-        "has_e_means": importlib.util.find_spec("faiss.contrib.e_means") is not None,
-        "has_o_means": importlib.util.find_spec("faiss.contrib.o_means") is not None,
-        "num_gpus": real_gpu_count(faiss),
-        "raw_get_num_gpus": int(faiss.get_num_gpus()) if hasattr(faiss, "get_num_gpus") else None,
-    })
+    _write(
+        w,
+        {
+            "faiss_version": faiss.__version__,
+            "has_e_means": importlib.util.find_spec("faiss.contrib.e_means") is not None,
+            "has_o_means": importlib.util.find_spec("faiss.contrib.o_means") is not None,
+            "num_gpus": real_gpu_count(faiss),
+            "raw_get_num_gpus": int(faiss.get_num_gpus()) if hasattr(faiss, "get_num_gpus") else None,
+        },
+    )
     return 0
 
 
@@ -78,7 +81,13 @@ def run_kmeans(w: Path, p: dict) -> int:
         _write(w, {"unavailable": "faiss was built without GPU support or no GPU is visible"})
         return UNAVAILABLE
     km = faiss.Kmeans(
-        d, int(p["k"]), niter=int(p["niter"]), nredo=1, seed=int(p["seed"]), verbose=False, gpu=use_gpu,
+        d,
+        int(p["k"]),
+        niter=int(p["niter"]),
+        nredo=1,
+        seed=int(p["seed"]),
+        verbose=False,
+        gpu=use_gpu,
         max_points_per_centroid=2**30,  # disable the 256 points/centroid subsampling [E §4.1 fn.1]
         min_points_per_centroid=1,  # silence the warning-only <39 points/centroid notice
     )
@@ -86,8 +95,16 @@ def run_kmeans(w: Path, p: dict) -> int:
     km.train(X, init_centroids=init)
     fit_s = time.perf_counter() - t0
     np.save(w / "centroids.npy", np.ascontiguousarray(km.centroids, dtype=np.float32))
-    _write(w, {"fit_seconds": fit_s, "obj": [float(v) for v in km.obj], "faiss_version": faiss.__version__,
-               "omp_threads": faiss.omp_get_max_threads(), "n": int(n)})
+    _write(
+        w,
+        {
+            "fit_seconds": fit_s,
+            "obj": [float(v) for v in km.obj],
+            "faiss_version": faiss.__version__,
+            "omp_threads": faiss.omp_get_max_threads(),
+            "n": int(n),
+        },
+    )
     return 0
 
 
@@ -111,8 +128,17 @@ def run_emeans(w: Path, p: dict) -> int:
     if labels is not None:
         np.save(w / "labels.npy", np.asarray(labels, dtype=np.int64))
     rec = {kk: v for kk, v in (em.recipe or {}).items() if isinstance(v, (int, float, str, bool, list, type(None)))}
-    _write(w, {"fit_seconds": fit_s, "recipe": rec, "n_splits": int(em.n_splits), "faiss_version": faiss.__version__,
-               "omp_threads": faiss.omp_get_max_threads(), "n": int(n)})
+    _write(
+        w,
+        {
+            "fit_seconds": fit_s,
+            "recipe": rec,
+            "n_splits": int(em.n_splits),
+            "faiss_version": faiss.__version__,
+            "omp_threads": faiss.omp_get_max_threads(),
+            "n": int(n),
+        },
+    )
     return 0
 
 
@@ -120,8 +146,13 @@ def run_omeans(w: Path, p: dict) -> int:
     """UNVERIFIED against a real install: written from the o-means project page (`Omeans(d, k, nepochs)`, `.train(x)`,
     `.assign(x)`); the authors' faiss fork has no public URL we could locate. CUDA only."""
     if importlib.util.find_spec("faiss.contrib.o_means") is None:
-        _write(w, {"unavailable": "faiss.contrib.o_means not found: it lives in the o-means authors' faiss fork, not in "
-                                  "the released faiss wheel"})
+        _write(
+            w,
+            {
+                "unavailable": "faiss.contrib.o_means not found: it lives in the o-means authors' faiss fork, not in "
+                "the released faiss wheel"
+            },
+        )
         return UNAVAILABLE
     import faiss  # noqa: F401  (import faiss before torch in this process)
     import torch

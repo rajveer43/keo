@@ -40,8 +40,18 @@ def test_reference_lloyd_matches_faiss(smoke_data):
         off = FaissLloyd().fit(train, K, Budget(iterations=ITERS), seed=seed, init_centroids=C0)
         te_r, te_o = mse(test, ref.centroids), mse(test, off.centroids)
         tr_r, tr_o = mse(train, ref.centroids), mse(train, off.centroids)
-        rows.append((seed, te_r, te_o, (te_r - te_o) / te_o, (tr_r - tr_o) / tr_o,
-                     ref.diagnostics["n_split_total"], ref.timings["fit"], off.timings["fit"]))
+        rows.append(
+            (
+                seed,
+                te_r,
+                te_o,
+                (te_r - te_o) / te_o,
+                (tr_r - tr_o) / tr_o,
+                ref.diagnostics["n_split_total"],
+                ref.timings["fit"],
+                off.timings["fit"],
+            )
+        )
     print("\nseed  test_ref   test_faiss  rel_test   rel_train  splits  t_ref(s) t_faiss(s)")
     for r in rows:
         print(f"{r[0]:>4}  {r[1]:.6f}  {r[2]:.6f}  {r[3]:+.5%}  {r[4]:+.5%}  {r[5]:>5}  {r[6]:7.2f}  {r[7]:7.2f}")

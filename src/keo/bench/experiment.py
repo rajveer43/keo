@@ -74,11 +74,27 @@ class ExperimentConfig:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "dataset": self.dataset, "normalize": self.normalize, "n": list(self.n_grid),
-            "k": list(self.k_grid), "seeds": list(self.seeds), "baseline_iterations": self.baseline_iterations,
-            "train_eval_subset": self.train_eval_subset, "threads": self.threads, "warmup": self.warmup,
-            "runs": [{"algo": r.algo, "backend": r.backend, "budgets": list(r.budgets), "params": r.params,
-                      "adapter": r.adapter, **({"k": list(r.ks)} if r.ks is not None else {})} for r in self.runs],
+            "name": self.name,
+            "dataset": self.dataset,
+            "normalize": self.normalize,
+            "n": list(self.n_grid),
+            "k": list(self.k_grid),
+            "seeds": list(self.seeds),
+            "baseline_iterations": self.baseline_iterations,
+            "train_eval_subset": self.train_eval_subset,
+            "threads": self.threads,
+            "warmup": self.warmup,
+            "runs": [
+                {
+                    "algo": r.algo,
+                    "backend": r.backend,
+                    "budgets": list(r.budgets),
+                    "params": r.params,
+                    "adapter": r.adapter,
+                    **({"k": list(r.ks)} if r.ks is not None else {}),
+                }
+                for r in self.runs
+            ],
         }
 
 
@@ -113,18 +129,32 @@ def parse_experiment_config(raw: dict[str, Any], where: str = "<dict>") -> Exper
             ks = tuple(int(x) for x in (ks if isinstance(ks, (list, tuple)) else [ks]))
             if not ks:
                 raise ConfigError(f"{where}: runs[{i}].k must not be empty")
-        runs.append(RunSpec(algo, backend, tuple(float(b) if algo != "lloyd" else int(b) for b in budgets),
-                            dict(r.get("params") or {}), adapter, ks))
+        runs.append(
+            RunSpec(
+                algo,
+                backend,
+                tuple(float(b) if algo != "lloyd" else int(b) for b in budgets),
+                dict(r.get("params") or {}),
+                adapter,
+                ks,
+            )
+        )
     n_grid = tuple(None if n is None else int(n) for n in req("n"))
     k_grid = tuple(int(k) for k in req("k"))
     seeds = tuple(int(s) for s in req("seeds"))
     if not (n_grid and k_grid and seeds):
         raise ConfigError(f"{where}: n, k and seeds must be non-empty")
     return ExperimentConfig(
-        name=str(req("name")), dataset=str(req("dataset")),
-        normalize=raw.get("normalize"), n_grid=n_grid, k_grid=k_grid, seeds=seeds, runs=tuple(runs),
+        name=str(req("name")),
+        dataset=str(req("dataset")),
+        normalize=raw.get("normalize"),
+        n_grid=n_grid,
+        k_grid=k_grid,
+        seeds=seeds,
+        runs=tuple(runs),
         baseline_iterations=int(raw.get("baseline_iterations", 25)),
-        train_eval_subset=raw.get("train_eval_subset"), threads=raw.get("threads"),
+        train_eval_subset=raw.get("train_eval_subset"),
+        threads=raw.get("threads"),
         warmup=bool(raw.get("warmup", True)),
     )
 
@@ -144,8 +174,18 @@ def load_experiment_config(name_or_path: str | Path) -> ExperimentConfig:
 
 # ---------------------------------------------------------------------------------------------------- identity
 def make_cell_id(dataset: str, normalize: bool, n: int, k: int, spec_key: tuple, budget: float, seed: int) -> str:
-    return short_hash({"dataset": dataset, "normalize": normalize, "n": n, "k": k, "spec": list(spec_key),
-                       "budget": float(budget), "seed": seed, "schema": 1})
+    return short_hash(
+        {
+            "dataset": dataset,
+            "normalize": normalize,
+            "n": n,
+            "k": k,
+            "spec": list(spec_key),
+            "budget": float(budget),
+            "seed": seed,
+            "schema": 1,
+        }
+    )
 
 
 BASELINE_REF_KEY = ("lloyd", "reference", None, canonical_json({}))
@@ -188,7 +228,9 @@ def expand(exp: ExperimentConfig, ds: DatasetConfig, availability: dict[str, tup
         baseline_added = True
     elif exp.baseline_iterations not in merged[BASELINE_REF_KEY].budgets:
         old = merged[BASELINE_REF_KEY]
-        merged[BASELINE_REF_KEY] = RunSpec("lloyd", "reference", tuple(sorted(set(old.budgets) | {exp.baseline_iterations})), {}, None)
+        merged[BASELINE_REF_KEY] = RunSpec(
+            "lloyd", "reference", tuple(sorted(set(old.budgets) | {exp.baseline_iterations})), {}, None
+        )
         baseline_added = True
 
     units: list[Unit] = []
@@ -216,9 +258,27 @@ def expand(exp: ExperimentConfig, ds: DatasetConfig, availability: dict[str, tup
                         skip(f"adapter unavailable: {why}", algo=spec.algo, adapter=spec.adapter)
                         continue
                 for seed in exp.seeds:
-                    units.append(Unit(n, k, seed, spec, list(spec.budgets),
-                                      baseline=(spec.key == BASELINE_REF_KEY and baseline_added)))
+                    units.append(
+                        Unit(
+                            n,
+                            k,
+                            seed,
+                            spec,
+                            list(spec.budgets),
+                            baseline=(spec.key == BASELINE_REF_KEY and baseline_added),
+                        )
+                    )
     # within each (n, k, seed): reference Lloyd (default params) first, so the Lloyd@25 reference exists before anything is compared to it
-    units.sort(key=lambda u: (u.n, u.k, u.seed, ALGO_ORDER[u.spec.algo], BACKEND_ORDER[u.spec.backend],
-                              0 if u.spec.key in (BASELINE_REF_KEY, BASELINE_OFF_KEY) else 1, u.spec.key[2] or "", u.spec.key[3]))
+    units.sort(
+        key=lambda u: (
+            u.n,
+            u.k,
+            u.seed,
+            ALGO_ORDER[u.spec.algo],
+            BACKEND_ORDER[u.spec.backend],
+            0 if u.spec.key in (BASELINE_REF_KEY, BASELINE_OFF_KEY) else 1,
+            u.spec.key[2] or "",
+            u.spec.key[3],
+        )
+    )
     return Plan(units, skipped)

@@ -14,6 +14,7 @@ results/bench_<dataset>/cluster_eval/ (f8 and f9 in bench_qgjets150). Pictures o
 numbers use all three seeds. Quark/gluon labels are used only here, after clustering.
 Usage: uv run python scripts/qg_cluster_eval.py {capture,analyze,singletons,summary} [qgjets150|qgfeat7]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,8 +32,20 @@ import pandas as pd  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from calo_cluster_eval import (ALGOS, EPOCHS, LLOYD_ITERS, SEED, budgets, canvas, cost_table, legend,  # noqa: E402
-                               sample_sqdist, save, skey, summarize_cost)
+from calo_cluster_eval import (
+    ALGOS,
+    EPOCHS,
+    LLOYD_ITERS,
+    SEED,
+    budgets,
+    canvas,
+    cost_table,
+    legend,  # noqa: E402
+    sample_sqdist,
+    save,
+    skey,
+    summarize_cost,
+)
 from keo.algos.base import Budget  # noqa: E402
 from keo.algos.emeans import EMeans  # noqa: E402
 from keo.algos.init import random_row_init  # noqa: E402
@@ -74,8 +87,9 @@ def greedy_match_share(a: np.ndarray, b: np.ndarray, k: int) -> float:
     return total / a.shape[0]
 
 
-def held_out_information(train_group: np.ndarray, train_label: np.ndarray, test_group: np.ndarray,
-                         test_label: np.ndarray, n_groups: int) -> float:
+def held_out_information(
+    train_group: np.ndarray, train_label: np.ndarray, test_group: np.ndarray, test_label: np.ndarray, n_groups: int
+) -> float:
     """Bits about the quark/gluon label gained by knowing a jet's group, measured on rows not used for the estimate.
 
     The quark share of every group is estimated on the train rows (add one half to each count); the result is the entropy
@@ -122,8 +136,13 @@ def one_jet_clusters(first: np.ndarray, last: np.ndarray, start_rows: np.ndarray
     """Jets that sit alone in a cluster after the first and the last pass of one run, and whether they are starting jets."""
     a = np.flatnonzero((np.bincount(first, minlength=k) == 1)[first])
     b = np.flatnonzero((np.bincount(last, minlength=k) == 1)[last])
-    return dict(alone_after_first=len(a), alone_after_last=len(b), alone_both_times=len(np.intersect1d(a, b)),
-                alone_after_last_on_own_start=int((np.asarray(start_rows)[last[b]] == b).sum()), rows=b)
+    return dict(
+        alone_after_first=len(a),
+        alone_after_last=len(b),
+        alone_both_times=len(np.intersect1d(a, b)),
+        alone_after_last_on_own_start=int((np.asarray(start_rows)[last[b]] == b).sum()),
+        rows=b,
+    )
 
 
 # ======================================================================================================= setup
@@ -187,29 +206,45 @@ def capture(ctx: Ctx) -> None:
     for k in ctx.ks:
         C0 = random_row_init(X, k, SEED)[0]
         t0 = time.time()
-        res = Lloyd().fit(X, k, Budget(iterations=max(LLOYD_ITERS)), seed=SEED, init_centroids=C0, checkpoints=LLOYD_ITERS)
+        res = Lloyd().fit(
+            X, k, Budget(iterations=max(LLOYD_ITERS)), seed=SEED, init_centroids=C0, checkpoints=LLOYD_ITERS
+        )
         for i in LLOYD_ITERS:
             snaps[f"k{k}__lloyd_{i}"] = res.diagnostics["snapshots"][i][0]
         for e in EPOCHS:
-            snaps[f"k{k}__emeans_{e:g}"] = EMeans(recipe="official").fit(
-                X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
-            snaps[f"k{k}__omeans_{e:g}"] = OMeans(**ctx.omeans_params(k)).fit(
-                X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            snaps[f"k{k}__emeans_{e:g}"] = (
+                EMeans(recipe="official").fit(X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            )
+            snaps[f"k{k}__omeans_{e:g}"] = (
+                OMeans(**ctx.omeans_params(k)).fit(X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            )
         for algo in ALGOS:
             for b in budgets(algo):
                 m = mse(test, snaps[f"k{k}__{skey(algo, b)}"])
                 st = rows[(rows.k == k) & (rows.algo == algo) & (rows.budget == float(b))]
                 stored = float(st.test_mse.iloc[0])
-                repro.append(dict(k=k, algo=algo, budget=float(b), test_mse=m, stored=stored,
-                                  rel_diff=abs(m - stored) / stored, exact=m == stored))
+                repro.append(
+                    dict(
+                        k=k,
+                        algo=algo,
+                        budget=float(b),
+                        test_mse=m,
+                        stored=stored,
+                        rel_diff=abs(m - stored) / stored,
+                        exact=m == stored,
+                    )
+                )
         np.savez_compressed(f, **snaps)
         worst = max(r["rel_diff"] for r in repro)
-        (ctx.out / "repro.json").write_text(json.dumps(
-            {"max_rel_diff": worst, "all_exact": all(r["exact"] for r in repro), "rows": repro}, indent=1))
+        (ctx.out / "repro.json").write_text(
+            json.dumps({"max_rel_diff": worst, "all_exact": all(r["exact"] for r in repro), "rows": repro}, indent=1)
+        )
         print(f"k={k} done in {time.time() - t0:.0f}s; worst rel diff so far {worst:.2e}", flush=True)
     exact = all(r["exact"] for r in repro)
-    print(f"max relative difference vs stored rows: {max(r['rel_diff'] for r in repro):.2e}; "
-          f"exact for all {len(repro)}: {exact}")
+    print(
+        f"max relative difference vs stored rows: {max(r['rel_diff'] for r in repro):.2e}; "
+        f"exact for all {len(repro)}: {exact}"
+    )
     if not exact:
         raise SystemExit("re-fit does not match the stored results exactly: see repro.json")
 
@@ -241,28 +276,66 @@ def collect(ctx: Ctx):
                 d2 = ref_d2 if is_ref else sample_sqdist(P.test, C, te)
                 base = dict(k=k, algo=algo, budget=float(b))
                 if not is_ref:
-                    agree.append(dict(**base, ari=float(adjusted_rand_score(ref_tr, tr)),
-                                      matched_share=greedy_match_share(tr, ref_tr, k)))
+                    agree.append(
+                        dict(
+                            **base,
+                            ari=float(adjusted_rand_score(ref_tr, tr)),
+                            matched_share=greedy_match_share(tr, ref_tr, k),
+                        )
+                    )
                     for name, v in group_gaps(d2, ref_d2, groups).items():
                         gaps.append(dict(**base, group=name, jets=int(groups[name].sum()), gap=v))
-                info.append(dict(**base, label_bits=held_out_information(tr, ytr, te, yte, k),
-                                 particle_count_alone_bits=count_info))
+                info.append(
+                    dict(
+                        **base,
+                        label_bits=held_out_information(tr, ytr, te, yte, k),
+                        particle_count_alone_bits=count_info,
+                    )
+                )
                 follow.append(dict(**base, particle_count_variance_explained=variance_explained(tr, ntr, k)))
                 sz = np.bincount(tr, minlength=k)
-                sizes_all.append(dict(**base, empty=int((sz == 0).sum()), one_jet=int((sz == 1).sum()),
-                                      under_10=int((sz < 10).sum()), largest=int(sz.max()), median=float(np.median(sz))))
+                sizes_all.append(
+                    dict(
+                        **base,
+                        empty=int((sz == 0).sum()),
+                        one_jet=int((sz == 1).sum()),
+                        under_10=int((sz < 10).sum()),
+                        largest=int(sz.max()),
+                        median=float(np.median(sz)),
+                    )
+                )
                 if is_ref or (algo != "lloyd" and b == MATCHED):
                     q = np.bincount(tr, weights=ytr.astype(np.float64), minlength=k)
                     hist, edges = np.histogram(q[sz > 0] / sz[sz > 0], bins=20, range=(0, 1), weights=sz[sz > 0])
-                    shares += [dict(k=k, algo=algo, quark_share_from=float(edges[i]), quark_share_to=float(edges[i + 1]),
-                                    fraction_of_jets=float(h / sz.sum())) for i, h in enumerate(hist)]
+                    shares += [
+                        dict(
+                            k=k,
+                            algo=algo,
+                            quark_share_from=float(edges[i]),
+                            quark_share_to=float(edges[i + 1]),
+                            fraction_of_jets=float(h / sz.sum()),
+                        )
+                        for i, h in enumerate(hist)
+                    ]
                     sizes_rank += [dict(k=k, algo=algo, rank=r, size=int(v)) for r, v in enumerate(np.sort(sz)[::-1])]
-                    keep[(k, algo)] = dict(labels=tr, sizes=sz, quark=np.divide(q, sz, out=np.zeros(k), where=sz > 0),
-                                           count=np.divide(np.bincount(tr, weights=ntr, minlength=k), sz,
-                                                           out=np.zeros(k), where=sz > 0), centroids=C)
+                    keep[(k, algo)] = dict(
+                        labels=tr,
+                        sizes=sz,
+                        quark=np.divide(q, sz, out=np.zeros(k), where=sz > 0),
+                        count=np.divide(np.bincount(tr, weights=ntr, minlength=k), sz, out=np.zeros(k), where=sz > 0),
+                        centroids=C,
+                    )
         print(f"k={k} measured in {time.time() - t0:.0f}s", flush=True)
-    return {n: pd.DataFrame(v) for n, v in dict(agree=agree, info=info, gaps=gaps, follow=follow, sizes=sizes_all,
-                                                rank=sizes_rank, shares=shares).items()}, keep, count_info
+    return (
+        {
+            n: pd.DataFrame(v)
+            for n, v in dict(
+                agree=agree, info=info, gaps=gaps, follow=follow, sizes=sizes_all, rank=sizes_rank, shares=shares
+            ).items()
+        },
+        keep,
+        count_info,
+    )
 
 
 def curves(ctx, a, th, t, k, col, algos=ALGOS):
@@ -275,14 +348,22 @@ def fig_agreement(ctx, T):
     t = T["agree"]
 
     def make(th):
-        fig, ax = canvas(th, 2, len(ctx.ks), "Do the cheap methods find the same clusters as k-means after 25 passes?",
-                         "Each point compares one method at one budget with k-means (Lloyd) after 25 passes, same data and same start. "
-                         "Top: adjusted Rand index (1 = identical, 0 = no better than chance). Bottom: share of jets that sit in the "
-                         "matching cluster.",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. Clusters are paired one-to-one, largest overlap "
-                         "first, so the bottom row is a lower bound. k-means' own earlier passes are shown for scale.", panel=(4.2, 2.9))
+        fig, ax = canvas(
+            th,
+            2,
+            len(ctx.ks),
+            "Do the cheap methods find the same clusters as k-means after 25 passes?",
+            "Each point compares one method at one budget with k-means (Lloyd) after 25 passes, same data and same start. "
+            "Top: adjusted Rand index (1 = identical, 0 = no better than chance). Bottom: share of jets that sit in the "
+            "matching cluster.",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. Clusters are paired one-to-one, largest overlap "
+            "first, so the bottom row is a lower bound. k-means' own earlier passes are shown for scale.",
+            panel=(4.2, 2.9),
+        )
         for j, k in enumerate(ctx.ks):
-            for i, (col, lab) in enumerate((("ari", "adjusted Rand index"), ("matched_share", "share in matching cluster"))):
+            for i, (col, lab) in enumerate(
+                (("ari", "adjusted Rand index"), ("matched_share", "share in matching cluster"))
+            ):
                 a = ax[i, j]
                 curves(ctx, a, th, t, k, col)
                 log_passes(a, i == 1)
@@ -301,14 +382,20 @@ def fig_quark(ctx, T, count_info):
     s.to_csv(ctx.out / "f2_quark_share_per_cluster.csv", index=False)
 
     def make(th):
-        fig, ax = canvas(th, 2, len(ctx.ks), "Do the clusters separate quark jets from gluon jets?",
-                         "Top: information (in bits; 1 would settle every jet) that a jet's cluster gives about its quark/gluon label, "
-                         "measured on test jets. The dashed line is what the particle count alone gives. Bottom: how the training jets are "
-                         "spread over clusters with a low (mostly gluon) or high (mostly quark) quark share; there k-means is shown after 25 "
-                         f"passes, e-means and o-means after {MATCHED:g}.",
-                         f"{ctx.dataset}, seed 0. Labels were never given to the clustering. Cluster quark shares are estimated on "
-                         f"{len(ctx.prep.train):,} training jets and scored on {len(ctx.prep.test):,} test jets. This is a description of "
-                         "the clusters, not a tagger.", panel=(4.2, 2.9))
+        fig, ax = canvas(
+            th,
+            2,
+            len(ctx.ks),
+            "Do the clusters separate quark jets from gluon jets?",
+            "Top: information (in bits; 1 would settle every jet) that a jet's cluster gives about its quark/gluon label, "
+            "measured on test jets. The dashed line is what the particle count alone gives. Bottom: how the training jets are "
+            "spread over clusters with a low (mostly gluon) or high (mostly quark) quark share; there k-means is shown after 25 "
+            f"passes, e-means and o-means after {MATCHED:g}.",
+            f"{ctx.dataset}, seed 0. Labels were never given to the clustering. Cluster quark shares are estimated on "
+            f"{len(ctx.prep.train):,} training jets and scored on {len(ctx.prep.test):,} test jets. This is a description of "
+            "the clusters, not a tagger.",
+            panel=(4.2, 2.9),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             curves(ctx, a, th, t, k, "label_bits")
@@ -334,18 +421,32 @@ def fig_gaps(ctx, T):
     names = list(dict.fromkeys(t.group))
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "Is any kind of jet served worse by the cheap methods?",
-                         f"Error after {MATCHED:g} passes compared with k-means after 25 passes, separately for groups of test jets. "
-                         "Below the zero line means the cheap method has the smaller error for that group.",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.test):,} test jets. Particle-count groups are quarters of the training "
-                         "jets. All budgets are in the CSV.", panel=(4.4, 3.4), sharey=True)
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "Is any kind of jet served worse by the cheap methods?",
+            f"Error after {MATCHED:g} passes compared with k-means after 25 passes, separately for groups of test jets. "
+            "Below the zero line means the cheap method has the smaller error for that group.",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.test):,} test jets. Particle-count groups are quarters of the training "
+            "jets. All budgets are in the CSV.",
+            panel=(4.4, 3.4),
+            sharey=True,
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             a.axhline(0, color=th.muted, lw=1)
             for off, algo in ((-0.12, "emeans"), (0.12, "omeans")):
                 d = t[(t.k == k) & (t.algo == algo) & (t.budget == MATCHED)].set_index("group").loc[names]
-                a.plot(np.arange(len(names)) + off, d.gap * 100, ls="none", marker=MARKER[algo], ms=7, color=th.series[algo],
-                       markeredgecolor=th.surface)
+                a.plot(
+                    np.arange(len(names)) + off,
+                    d.gap * 100,
+                    ls="none",
+                    marker=MARKER[algo],
+                    ms=7,
+                    color=th.series[algo],
+                    markeredgecolor=th.surface,
+                )
             a.set_xticks(range(len(names)))
             a.set_xticklabels(names, rotation=45, ha="right", fontsize=7.5)
             a.set_title(f"k = {k:,}", fontsize=10, color=th.ink)
@@ -361,11 +462,18 @@ def fig_count(ctx, T):
     t = T["follow"]
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "How much do the clusters simply follow the number of particles?",
-                         "Share of the spread in particle count that is explained by which cluster a jet is in. 100% would mean every "
-                         "cluster holds jets with one particle count; 0% would mean clusters ignore it.",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. The particle count is a feature only in the "
-                         "7-number version.", panel=(4.2, 3.0), sharey=True)
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "How much do the clusters simply follow the number of particles?",
+            "Share of the spread in particle count that is explained by which cluster a jet is in. 100% would mean every "
+            "cluster holds jets with one particle count; 0% would mean clusters ignore it.",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. The particle count is a feature only in the "
+            "7-number version.",
+            panel=(4.2, 3.0),
+            sharey=True,
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             d = t.assign(pct=t.particle_count_variance_explained * 100)
@@ -397,29 +505,58 @@ def fig_pictures(ctx, keep, k: int = 1024):
             pt, dy, dphi = np.maximum(np.expm1(v[:, 0]), 0.0), v[:, 1], v[:, 2]
             info = dict(jets=int(src["sizes"][idx]), quark=float(src["quark"][idx]), count=float(src["count"][idx]))
             pics[(algo, col)] = (pt, dy, dphi, info)
-            recs += [dict(k=k, column=col, algo=algo, cluster=idx, jets=info["jets"], quark_share=info["quark"],
-                          mean_particles=info["count"], particle_rank=r, pt_gev=float(pt[r]), dy=float(dy[r]),
-                          dphi=float(dphi[r])) for r in range(len(pt))]
+            recs += [
+                dict(
+                    k=k,
+                    column=col,
+                    algo=algo,
+                    cluster=idx,
+                    jets=info["jets"],
+                    quark_share=info["quark"],
+                    mean_particles=info["count"],
+                    particle_rank=r,
+                    pt_gev=float(pt[r]),
+                    dy=float(dy[r]),
+                    dphi=float(dphi[r]),
+                )
+                for r in range(len(pt))
+            ]
 
     def make(th):
-        fig, ax = canvas(th, 2, 4, "What does a typical jet of a cluster look like?",
-                         f"Four of the {k:,} k-means clusters, from mostly gluon (left) to mostly quark (right), and below each the closest "
-                         f"e-means centre after {MATCHED:g} passes. Each dot is one particle slot of the cluster centre: position relative to "
-                         "the jet axis, area proportional to pT.",
-                         f"{ctx.dataset}, seed 0. A centre is the average of many jets, slot by slot (strongest first), and jets are not "
-                         "rotated to a common direction, so weak particles blur toward the middle. Slots under 0.5 GeV are not drawn.",
-                         panel=(3.1, 3.0))
+        fig, ax = canvas(
+            th,
+            2,
+            4,
+            "What does a typical jet of a cluster look like?",
+            f"Four of the {k:,} k-means clusters, from mostly gluon (left) to mostly quark (right), and below each the closest "
+            f"e-means centre after {MATCHED:g} passes. Each dot is one particle slot of the cluster centre: position relative to "
+            "the jet axis, area proportional to pT.",
+            f"{ctx.dataset}, seed 0. A centre is the average of many jets, slot by slot (strongest first), and jets are not "
+            "rotated to a common direction, so weak particles blur toward the middle. Slots under 0.5 GeV are not drawn.",
+            panel=(3.1, 3.0),
+        )
         for col in range(4):
             for i, algo in enumerate(("lloyd", "emeans")):
                 a = ax[i, col]
                 pt, dy, dphi, info = pics[(algo, col)]
                 m = pt >= 0.5
-                a.scatter(dphi[m], dy[m], s=pt[m] * 3.0, color=th.series[algo], alpha=0.65, linewidths=0.4, edgecolors=th.surface)
+                a.scatter(
+                    dphi[m],
+                    dy[m],
+                    s=pt[m] * 3.0,
+                    color=th.series[algo],
+                    alpha=0.65,
+                    linewidths=0.4,
+                    edgecolors=th.surface,
+                )
                 a.set_xlim(-0.3, 0.3)
                 a.set_ylim(-0.3, 0.3)
                 a.set_aspect("equal")
-                a.set_title(f"{NAME[algo]}: {info['jets']:,} jets, {info['quark']:.0%} quark\n{info['count']:.0f} particles on average",
-                            fontsize=8.5, color=th.ink)
+                a.set_title(
+                    f"{NAME[algo]}: {info['jets']:,} jets, {info['quark']:.0%} quark\n{info['count']:.0f} particles on average",
+                    fontsize=8.5,
+                    color=th.ink,
+                )
                 a.set_xlabel("angle around the beam, from axis" if i == 1 else "")
                 a.set_ylabel("rapidity, from axis" if col == 0 else "")
         return fig
@@ -432,11 +569,17 @@ def fig_sizes(ctx, T):
     cn.to_csv(ctx.out / "f6_cluster_counts.csv", index=False)
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "Do the methods leave clusters empty or lopsided?",
-                         f"Cluster sizes on the training jets, largest first: k-means after 25 passes, e-means and o-means after {MATCHED:g} "
-                         "passes. A curve that drops sharply on the right has many tiny or empty clusters.",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. Empty clusters are drawn at 0.5. Counts for every "
-                         "budget are in f6_cluster_counts.csv.", panel=(4.2, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "Do the methods leave clusters empty or lopsided?",
+            f"Cluster sizes on the training jets, largest first: k-means after 25 passes, e-means and o-means after {MATCHED:g} "
+            "passes. A curve that drops sharply on the right has many tiny or empty clusters.",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training jets. Empty clusters are drawn at 0.5. Counts for every "
+            "budget are in f6_cluster_counts.csv.",
+            panel=(4.2, 3.0),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             for algo in ALGOS:
@@ -455,24 +598,43 @@ def fig_sizes(ctx, T):
 def fig_omeans(ctx):
     r = ctx.rows()
     r = r[(r.algo == "omeans") & (r.backend == "reference")]
-    t = r[["k", "budget", "seed", "missed_nearest_mean", "assign_fraction_actual", "assign_fraction_nominal"]].sort_values(
-        ["k", "budget", "seed"])
+    t = r[
+        ["k", "budget", "seed", "missed_nearest_mean", "assign_fraction_actual", "assign_fraction_nominal"]
+    ].sort_values(["k", "budget", "seed"])
 
     def make(th):
-        fig, ax = canvas(th, 2, len(ctx.ks), "What does o-means' shortcut cost and save?",
-                         "o-means compares each jet with only part of the centres. Top: how often the truly nearest centre is missed. "
-                         "Bottom: share of all centres actually compared (dashed: the index's nominal share).",
-                         f"{ctx.dataset}, 3 seeds (line: median; band: min to max). The index setting differs between k, so compare panels "
-                         "with care.", panel=(4.2, 2.7))
+        fig, ax = canvas(
+            th,
+            2,
+            len(ctx.ks),
+            "What does o-means' shortcut cost and save?",
+            "o-means compares each jet with only part of the centres. Top: how often the truly nearest centre is missed. "
+            "Bottom: share of all centres actually compared (dashed: the index's nominal share).",
+            f"{ctx.dataset}, 3 seeds (line: median; band: min to max). The index setting differs between k, so compare panels "
+            "with care.",
+            panel=(4.2, 2.7),
+        )
         for j, k in enumerate(ctx.ks):
             d = t[t.k == k]
-            for i, (col, lab) in enumerate((("missed_nearest_mean", "missed nearest centre (%)"),
-                                            ("assign_fraction_actual", "centres compared (%)"))):
+            for i, (col, lab) in enumerate(
+                (
+                    ("missed_nearest_mean", "missed nearest centre (%)"),
+                    ("assign_fraction_actual", "centres compared (%)"),
+                )
+            ):
                 a = ax[i, j]
                 g = d.groupby("budget")[col]
-                a.fill_between(g.median().index, g.min() * 100, g.max() * 100, color=th.series["omeans"], alpha=0.2, linewidth=0)
-                a.plot(g.median().index, g.median() * 100, color=th.series["omeans"], marker=MARKER["omeans"], lw=1.8,
-                       markeredgecolor=th.surface)
+                a.fill_between(
+                    g.median().index, g.min() * 100, g.max() * 100, color=th.series["omeans"], alpha=0.2, linewidth=0
+                )
+                a.plot(
+                    g.median().index,
+                    g.median() * 100,
+                    color=th.series["omeans"],
+                    marker=MARKER["omeans"],
+                    lw=1.8,
+                    markeredgecolor=th.surface,
+                )
                 if col == "assign_fraction_actual":
                     a.axhline(float(d.assign_fraction_nominal.iloc[0]) * 100, color=th.muted, ls="--", lw=1)
                     a.set_ylim(0, 100)
@@ -509,9 +671,12 @@ def analyze(ctx: Ctx) -> None:
     for k in ctx.ks:
         s = summary["by_k"][str(k)] = {}
         for algo in ALGOS:
-            s[algo] = dict(label_bits=at(T["info"], k, algo, "label_bits"),
-                           particle_count_variance_explained=at(T["follow"], k, algo, "particle_count_variance_explained"),
-                           empty=at(T["sizes"], k, algo, "empty"), under_10=at(T["sizes"], k, algo, "under_10"))
+            s[algo] = dict(
+                label_bits=at(T["info"], k, algo, "label_bits"),
+                particle_count_variance_explained=at(T["follow"], k, algo, "particle_count_variance_explained"),
+                empty=at(T["sizes"], k, algo, "empty"),
+                under_10=at(T["sizes"], k, algo, "under_10"),
+            )
             if algo != "lloyd":
                 s[algo]["ari_vs_lloyd25"] = at(T["agree"], k, algo, "ari")
                 s[algo]["matched_share_vs_lloyd25"] = at(T["agree"], k, algo, "matched_share")
@@ -538,9 +703,19 @@ def singletons(ctx: Ctx) -> None:
         r = one_jet_clusters(first, last, random_row_init(X, k, SEED)[1], k)
         rows = r.pop("rows")
         if len(rows):
-            r.update(median_particles=float(np.median(count[rows])), median_length=float(np.median(length[rows])),
-                     share_beyond_99th_percentile=float((length[rows] > far).mean()))
-        out.append(dict(k=k, **r, all_jets_median_particles=float(np.median(count)), all_jets_median_length=float(np.median(length))))
+            r.update(
+                median_particles=float(np.median(count[rows])),
+                median_length=float(np.median(length[rows])),
+                share_beyond_99th_percentile=float((length[rows] > far).mean()),
+            )
+        out.append(
+            dict(
+                k=k,
+                **r,
+                all_jets_median_particles=float(np.median(count)),
+                all_jets_median_length=float(np.median(length)),
+            )
+        )
     t = pd.DataFrame(out)
     t.to_csv(ctx.out / "f6_one_jet_clusters.csv", index=False)
     print(t.round(3).to_string(index=False))
@@ -556,8 +731,11 @@ def costs(experiment: str) -> pd.DataFrame:
     return cost_table(_Rows())
 
 
-SERIES = [("e-means (ours)", "emeans", "reference", -0.06), ("e-means (authors)", "emeans", "official", 0.0),
-          ("o-means (ours)", "omeans", "reference", 0.06)]
+SERIES = [
+    ("e-means (ours)", "emeans", "reference", -0.06),
+    ("e-means (authors)", "emeans", "official", 0.0),
+    ("o-means (ours)", "omeans", "reference", 0.06),
+]
 
 
 def seed_points(a, th, ct, xs, col):
@@ -570,8 +748,16 @@ def seed_points(a, th, ct, xs, col):
             colour = th.series[algo]
             marker = "D" if backend == "official" else MARKER[algo]
             for r in d.itertuples():
-                a.plot(x + off * 2.5, getattr(r, col), ls="none", marker=marker, ms=6, color=colour,
-                       markerfacecolor="none" if r.censored else colour, alpha=0.85)
+                a.plot(
+                    x + off * 2.5,
+                    getattr(r, col),
+                    ls="none",
+                    marker=marker,
+                    ms=6,
+                    color=colour,
+                    markerfacecolor="none" if r.censored else colour,
+                    alpha=0.85,
+                )
             a.hlines(d[col].median(), x + off * 2.5 - 0.06, x + off * 2.5 + 0.06, color=colour, lw=2)
 
 
@@ -584,13 +770,22 @@ def summary_figures() -> None:
     per = {d: costs(f"bench_{d}") for d in DATASETS}
     t8 = pd.concat([v.assign(dataset=d) for d, v in per.items()], ignore_index=True)
     ks = ctx.ks
-    foot = ("3 seeds; each dot is one seed, the bar is the median. A hollow dot was already at or below k-means@25 at the smallest "
-            "budget (1 pass), so its value is an upper limit. o-means' index setting differs between k.")
+    foot = (
+        "3 seeds; each dot is one seed, the bar is the median. A hollow dot was already at or below k-means@25 at the smallest "
+        "budget (1 pass), so its value is an upper limit. o-means' index setting differs between k."
+    )
 
     def make8(th):
-        fig, ax = canvas(th, 2, 2, "How much work is needed to match k-means after 25 passes, as the number of clusters grows?",
-                         "Top: passes over the data. Bottom: full-scan equivalents, which counts o-means' skipped comparisons. Lower is "
-                         "cheaper. Each value is measured against k-means on the same version of the data.", foot, panel=(5.0, 3.0))
+        fig, ax = canvas(
+            th,
+            2,
+            2,
+            "How much work is needed to match k-means after 25 passes, as the number of clusters grows?",
+            "Top: passes over the data. Bottom: full-scan equivalents, which counts o-means' skipped comparisons. Lower is "
+            "cheaper. Each value is measured against k-means on the same version of the data.",
+            foot,
+            panel=(5.0, 3.0),
+        )
         for j, d in enumerate(DATASETS):
             for i, (col, lab) in enumerate((("passes", "passes to match"), ("scans", "full scans to match"))):
                 a = ax[i, j]
@@ -601,7 +796,9 @@ def summary_figures() -> None:
                 a.set_ylabel(lab if j == 0 else "")
                 a.set_ylim(0, float(t8[t8.crossed][col].max()) * 1.1)
                 if i == 0:
-                    a.set_title("50-particle version" if d == "qgjets150" else "7-number version", fontsize=10, color=th.ink)
+                    a.set_title(
+                        "50-particle version" if d == "qgjets150" else "7-number version", fontsize=10, color=th.ink
+                    )
         series_legend(fig, th)
         return fig
 
@@ -613,12 +810,21 @@ def summary_figures() -> None:
         rows.append(c[c.k == 4096].assign(experiment=exp, dataset=ds, variant=name))
     t9 = pd.concat(rows, ignore_index=True)
 
-    note9 = foot.replace(" o-means' index setting differs between k.", " The authors' e-means was run only on the two main versions.")
+    note9 = foot.replace(
+        " o-means' index setting differs between k.", " The authors' e-means was run only on the two main versions."
+    )
 
     def make9(th):
-        fig, ax = canvas(th, 1, 2, "Does the answer depend on how a jet is turned into numbers?",
-                         "Cost to match k-means after 25 passes at 4,096 clusters for each choice. Every choice is compared only with "
-                         "k-means on its own version of the data.", note9, panel=(5.0, 3.6))
+        fig, ax = canvas(
+            th,
+            1,
+            2,
+            "Does the answer depend on how a jet is turned into numbers?",
+            "Cost to match k-means after 25 passes at 4,096 clusters for each choice. Every choice is compared only with "
+            "k-means on its own version of the data.",
+            note9,
+            panel=(5.0, 3.6),
+        )
         for j, (col, lab) in enumerate((("passes", "passes to match"), ("scans", "full scans to match"))):
             a = ax[0, j]
             seed_points(a, th, [r for r in rows], range(len(rows)), col)
@@ -633,8 +839,23 @@ def summary_figures() -> None:
     save(ctx, "f9_extra_checks", make9, t9)
     S = pd.concat([summarize_cost(costs(e)).assign(variant=n) for e, _, n in VARIANT_NAMES], ignore_index=True)
     S.to_csv(ctx.out / "cost_to_match.csv", index=False)
-    print(S[["variant", "k", "algo", "backend", "seeds_censored", "passes_median", "passes_min", "passes_max",
-             "scans_median"]].round(2).to_string(index=False))
+    print(
+        S[
+            [
+                "variant",
+                "k",
+                "algo",
+                "backend",
+                "seeds_censored",
+                "passes_median",
+                "passes_min",
+                "passes_max",
+                "scans_median",
+            ]
+        ]
+        .round(2)
+        .to_string(index=False)
+    )
 
 
 def main(argv: list[str]) -> None:

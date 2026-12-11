@@ -26,9 +26,7 @@ FAISS_EPS = 1.0 / 1024.0
 _SUM_CHUNK_ROWS = 65536
 
 
-def _split_empty(
-    C: torch.Tensor, counts: torch.Tensor, rng: np.random.Generator
-) -> tuple[int, int]:
+def _split_empty(C: torch.Tensor, counts: torch.Tensor, rng: np.random.Generator) -> tuple[int, int]:
     """Faiss-style empty-cluster splitting, in place on C. Returns (n_split, n_skipped)."""
     h = counts.clone().double().numpy()
     empties = np.flatnonzero(h == 0)

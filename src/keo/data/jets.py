@@ -178,13 +178,28 @@ def build(files: Sequence[Path], out: Path, variant: Variant, test_n: int = 100_
         start += size
         del X, V
 
-    names: List[str] = (list(SUMMARY_FEATURES) if variant.recipe == "summary"
-                        else [f"{c}[{j}]" for j in range(variant.n_keep) for c in
-                              (("z", "dy_over_R", "dphi_over_R") if variant.recipe == "constituents_physical"
-                               else ("log1p_pt", "dy", "dphi"))])
+    names: List[str] = (
+        list(SUMMARY_FEATURES)
+        if variant.recipe == "summary"
+        else [
+            f"{c}[{j}]"
+            for j in range(variant.n_keep)
+            for c in (
+                ("z", "dy_over_R", "dphi_over_R")
+                if variant.recipe == "constituents_physical"
+                else ("log1p_pt", "dy", "dphi")
+            )
+        ]
+    )
     rep: Dict[str, Any] = {
-        "jets": n, "n_train": sides["train"], "n_test": sides["test"], "d": variant.d, "seed": seed,
-        "recipe": variant.recipe, "n_keep": variant.n_keep, "jets_truncated": truncated,
+        "jets": n,
+        "n_train": sides["train"],
+        "n_test": sides["test"],
+        "d": variant.d,
+        "seed": seed,
+        "recipe": variant.recipe,
+        "n_keep": variant.n_keep,
+        "jets_truncated": truncated,
         "quark_share": {s: float(label[s].mean()) for s in sides},
         "particles_per_jet_median": {s: float(np.median(nconst[s])) for s in sides},
     }
@@ -197,7 +212,9 @@ def build(files: Sequence[Path], out: Path, variant: Variant, test_n: int = 100_
             f.create_dataset(f"{side}_label", data=label[side])
             f.create_dataset(f"{side}_nconst", data=nconst[side])
         # file names only, so the same sources and arguments give byte-identical files wherever they are built
-        f.attrs["spec"] = json.dumps({**asdict(variant), "seed": seed, "test_n": test_n, "sources": [p.name for p in files]})
+        f.attrs["spec"] = json.dumps(
+            {**asdict(variant), "seed": seed, "test_n": test_n, "sources": [p.name for p in files]}
+        )
         f.attrs["report"] = json.dumps(rep)
         f.attrs["features"] = json.dumps(names)
     part.replace(out)

@@ -57,10 +57,28 @@ class Theme:
 
 
 THEMES = {
-    "light": Theme("light", "#fcfcfb", "#f9f9f7", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7",
-                   {"lloyd": "#2a78d6", "emeans": "#eb6834", "omeans": "#1baf7a"}),
-    "dark": Theme("dark", "#1a1a19", "#0d0d0d", "#f0efec", "#c3c2b7", "#898781", "#2c2c2a", "#383835",
-                  {"lloyd": "#3987e5", "emeans": "#d95926", "omeans": "#199e70"}),
+    "light": Theme(
+        "light",
+        "#fcfcfb",
+        "#f9f9f7",
+        "#0b0b0b",
+        "#52514e",
+        "#898781",
+        "#e1e0d9",
+        "#c3c2b7",
+        {"lloyd": "#2a78d6", "emeans": "#eb6834", "omeans": "#1baf7a"},
+    ),
+    "dark": Theme(
+        "dark",
+        "#1a1a19",
+        "#0d0d0d",
+        "#f0efec",
+        "#c3c2b7",
+        "#898781",
+        "#2c2c2a",
+        "#383835",
+        {"lloyd": "#3987e5", "emeans": "#d95926", "omeans": "#199e70"},
+    ),
 }
 
 
@@ -88,8 +106,18 @@ def _agg(df: pd.DataFrame, x: str, y: str, scale: float = 1.0) -> pd.DataFrame:
         ns = g["seed"].nunique()
         yy = g[y].astype(float) * scale
         lo, hi = (yy.min(), yy.max()) if ns < 5 else (yy.quantile(0.25), yy.quantile(0.75))
-        rows.append({"algo": algo, "backend": backend, "budget": budget, "x": float(g[x].astype(float).median()),
-                     "y": float(yy.median()), "lo": float(lo), "hi": float(hi), "seeds": int(ns)})
+        rows.append(
+            {
+                "algo": algo,
+                "backend": backend,
+                "budget": budget,
+                "x": float(g[x].astype(float).median()),
+                "y": float(yy.median()),
+                "lo": float(lo),
+                "hi": float(hi),
+                "seeds": int(ns),
+            }
+        )
     cols = ["algo", "backend", "budget", "x", "y", "lo", "hi", "seeds"]
     return pd.DataFrame(rows).sort_values(["algo", "backend", "budget"]) if rows else pd.DataFrame(columns=cols)
 
@@ -157,20 +185,29 @@ def _compact(vals: dict[str, float], fmt, suffix: str = "") -> str:
 
 def headline_convergence(df: pd.DataFrame) -> str:
     v = _typical_reach(df, "budget")
-    return (f"To get close to k-means' best answer, {_sentence(v, _passes)}" if v
-            else "How many passes over the data does each method need?")
+    return (
+        f"To get close to k-means' best answer, {_sentence(v, _passes)}"
+        if v
+        else "How many passes over the data does each method need?"
+    )
 
 
 def headline_efficiency(df: pd.DataFrame) -> str:
     v = _typical_reach(df, "assign_passes")
-    return (f"Work needed to get close to k-means' best answer: {_compact(v, lambda x: f'{x:.2g}', ' full scans')}" if v
-            else "How much work does each method need?")
+    return (
+        f"Work needed to get close to k-means' best answer: {_compact(v, lambda x: f'{x:.2g}', ' full scans')}"
+        if v
+        else "How much work does each method need?"
+    )
 
 
 def headline_wallclock(df: pd.DataFrame) -> str:
     v = _typical_reach(df, "t_fit")
-    return (f"Time to get close to k-means' best answer (our code): {_compact(v, _secs)}" if v
-            else "How long does each method take?")
+    return (
+        f"Time to get close to k-means' best answer (our code): {_compact(v, _secs)}"
+        if v
+        else "How long does each method take?"
+    )
 
 
 # ----------------------------------------------------------------------------------------------- chrome
@@ -190,8 +227,16 @@ class Layout:
 
 
 def _canvas(th: Theme, nrows: int, ncols: int, title: str, subtitle: str, panel=(4.7, 3.5), footer=0.7):
-    plt.rcParams.update({"font.family": _font(), "text.color": th.ink, "axes.labelcolor": th.ink2,
-                         "xtick.color": th.muted, "ytick.color": th.muted, "figure.dpi": 100})
+    plt.rcParams.update(
+        {
+            "font.family": _font(),
+            "text.color": th.ink,
+            "axes.labelcolor": th.ink2,
+            "xtick.color": th.muted,
+            "ytick.color": th.muted,
+            "figure.dpi": 100,
+        }
+    )
     pw = max(panel[0], 7.4 / ncols)  # few panels -> wider panels, so the text always fits
     W = pw * ncols + 0.9
     t, s = _wrap(title, W, 15, 0.58), _wrap(subtitle, W, 10)
@@ -202,8 +247,9 @@ def _canvas(th: Theme, nrows: int, ncols: int, title: str, subtitle: str, panel=
     header = y_leg + 0.34 + 0.55  # legend row + room for the panel titles
     H = panel[1] * nrows + header + footer
     fig, axes = plt.subplots(nrows, ncols, figsize=(W, H), squeeze=False, facecolor=th.surface)
-    fig.subplots_adjust(left=0.85 / W, right=1 - 0.25 / W, top=1 - header / H, bottom=footer / H + 0.05,
-                        wspace=0.3, hspace=0.62)
+    fig.subplots_adjust(
+        left=0.85 / W, right=1 - 0.25 / W, top=1 - header / H, bottom=footer / H + 0.05, wspace=0.3, hspace=0.62
+    )
     return fig, axes, Layout(W, H, t, s, y_title, y_sub, y_leg)
 
 
@@ -221,26 +267,70 @@ def _style(ax, th: Theme) -> None:
 
 def _header(fig, th: Theme, lay: Layout, handles: list, labels: list[str], foot: str) -> None:
     W, H = lay.W, lay.H
-    fig.text(0.85 / W, 1 - lay.y_title / H, lay.title, fontsize=15, fontweight="bold", color=th.ink, va="top",
-             ha="left", linespacing=1.25)
-    fig.text(0.85 / W, 1 - lay.y_sub / H, lay.subtitle, fontsize=10, color=th.ink2, va="top", ha="left", linespacing=1.35)
+    fig.text(
+        0.85 / W,
+        1 - lay.y_title / H,
+        lay.title,
+        fontsize=15,
+        fontweight="bold",
+        color=th.ink,
+        va="top",
+        ha="left",
+        linespacing=1.25,
+    )
+    fig.text(
+        0.85 / W, 1 - lay.y_sub / H, lay.subtitle, fontsize=10, color=th.ink2, va="top", ha="left", linespacing=1.35
+    )
     if handles:
-        leg = fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.78 / W, 1 - lay.y_leg / H),
-                         ncol=len(handles), frameon=False, fontsize=9.5, handletextpad=0.5, columnspacing=1.8,
-                         handlelength=2.2)
+        leg = fig.legend(
+            handles,
+            labels,
+            loc="upper left",
+            bbox_to_anchor=(0.78 / W, 1 - lay.y_leg / H),
+            ncol=len(handles),
+            frameon=False,
+            fontsize=9.5,
+            handletextpad=0.5,
+            columnspacing=1.8,
+            handlelength=2.2,
+        )
         for t in leg.get_texts():
             t.set_color(th.ink2)
-    fig.text(0.85 / W, 0.16 / H, _wrap(foot, W, 8.2), fontsize=8.2, color=th.muted, va="bottom", ha="left",
-             linespacing=1.4)
+    fig.text(
+        0.85 / W, 0.16 / H, _wrap(foot, W, 8.2), fontsize=8.2, color=th.muted, va="bottom", ha="left", linespacing=1.4
+    )
 
 
 def _handles(th: Theme, algos: list[str], authors: bool = False) -> tuple[list, list[str]]:
-    hs = [Line2D([], [], color=th.series[a], lw=2, marker=MARKER[a], markersize=7, markerfacecolor=th.series[a],
-                 markeredgecolor=th.surface, markeredgewidth=1.4) for a in algos]
+    hs = [
+        Line2D(
+            [],
+            [],
+            color=th.series[a],
+            lw=2,
+            marker=MARKER[a],
+            markersize=7,
+            markerfacecolor=th.series[a],
+            markeredgecolor=th.surface,
+            markeredgewidth=1.4,
+        )
+        for a in algos
+    ]
     ls = [LEGEND[a] for a in algos]
     if authors:
-        hs.append(Line2D([], [], color=th.muted, lw=0, marker="o", markersize=7, markerfacecolor=th.surface,
-                         markeredgecolor=th.muted, markeredgewidth=1.6))
+        hs.append(
+            Line2D(
+                [],
+                [],
+                color=th.muted,
+                lw=0,
+                marker="o",
+                markersize=7,
+                markerfacecolor=th.surface,
+                markeredgecolor=th.muted,
+                markeredgewidth=1.6,
+            )
+        )
         ls.append("hollow dots: the authors' own code")
     return hs, ls
 
@@ -250,8 +340,11 @@ def _foot(df: pd.DataFrame, spread: bool = True, stretch: bool = True) -> str:
     ns = int(df["seed"].nunique())
     parts = [f"{FRIENDLY_DATA.get(name, name)} · {ns} repeat{'s' if ns != 1 else ''}"]
     if spread:
-        parts.append("shaded areas show the range across repeats" if ns < 5
-                     else "shaded areas show the middle half of the repeats")
+        parts.append(
+            "shaded areas show the range across repeats"
+            if ns < 5
+            else "shaded areas show the middle half of the repeats"
+        )
     if stretch:
         parts.append("the vertical scale is stretched near 0% so small gaps stay visible")
     return " · ".join(parts)
@@ -284,9 +377,12 @@ def _gap_axis(ax, th: Theme, which: str = "y", direction: bool = True, linthresh
     ax_.set_major_formatter(FuncFormatter(lambda v, _: "0%" if v == 0 else f"{v:+g}%"))
     ax_.set_minor_formatter(NullFormatter())
     if direction and which == "y":
-        ax.annotate("worse", xy=(0.992, 0.985), xycoords="axes fraction", va="top", ha="right", fontsize=8.5, color=th.muted)
-        ax.annotate("better", xy=(0.992, 0.015), xycoords="axes fraction", va="bottom", ha="right", fontsize=8.5,
-                    color=th.muted)
+        ax.annotate(
+            "worse", xy=(0.992, 0.985), xycoords="axes fraction", va="top", ha="right", fontsize=8.5, color=th.muted
+        )
+        ax.annotate(
+            "better", xy=(0.992, 0.015), xycoords="axes fraction", va="bottom", ha="right", fontsize=8.5, color=th.muted
+        )
 
 
 def _close_zone(ax, th: Theme, label: bool = True) -> None:
@@ -294,8 +390,17 @@ def _close_zone(ax, th: Theme, label: bool = True) -> None:
     ax.axhspan(-GOOD, GOOD, color=th.axis, alpha=0.30, linewidth=0, zorder=0)
     ax.axhline(0, color=th.axis, linewidth=1.2, zorder=1)
     if label:
-        ax.annotate("close enough", xy=(0.995, GOOD), xycoords=("axes fraction", "data"), xytext=(0, 3),
-                    textcoords="offset points", ha="right", va="bottom", fontsize=8.2, color=th.muted)
+        ax.annotate(
+            "close enough",
+            xy=(0.995, GOOD),
+            xycoords=("axes fraction", "data"),
+            xytext=(0, 3),
+            textcoords="offset points",
+            ha="right",
+            va="bottom",
+            fontsize=8.2,
+            color=th.muted,
+        )
 
 
 def _log_axis(ax, ticks: list[float], which: str = "x", fmt=None) -> None:
@@ -315,13 +420,31 @@ def _plot_series(ax, th: Theme, agg: pd.DataFrame, backend: str, joined_official
         if backend == "reference":
             ax.fill_between(g["x"], g["lo"], g["hi"], color=c, alpha=0.13, linewidth=0, zorder=2)
             ax.plot(g["x"], g["y"], color=c, lw=2, solid_capstyle="round", solid_joinstyle="round", zorder=3)
-            ax.plot(g["x"], g["y"], linestyle="", marker=MARKER[algo], markersize=7, markerfacecolor=c,
-                    markeredgecolor=th.surface, markeredgewidth=1.4, zorder=4)
+            ax.plot(
+                g["x"],
+                g["y"],
+                linestyle="",
+                marker=MARKER[algo],
+                markersize=7,
+                markerfacecolor=c,
+                markeredgecolor=th.surface,
+                markeredgewidth=1.4,
+                zorder=4,
+            )
         else:  # the authors' own code: hollow markers (a check on our code)
             if joined_official:
                 ax.plot(g["x"], g["y"], color=c, lw=2, zorder=3)
-            ax.plot(g["x"], g["y"], linestyle="", marker=MARKER[algo], markersize=8, markerfacecolor=th.surface,
-                    markeredgecolor=c, markeredgewidth=1.8, zorder=5)
+            ax.plot(
+                g["x"],
+                g["y"],
+                linestyle="",
+                marker=MARKER[algo],
+                markersize=8,
+                markerfacecolor=th.surface,
+                markeredgecolor=c,
+                markeredgewidth=1.8,
+                zorder=5,
+            )
 
 
 def _grid_layout(combos: list, ncols_max: int = 3) -> tuple[int, int]:
@@ -345,8 +468,9 @@ def fig_convergence(df: pd.DataFrame, th: Theme, exp: str):
     nrows, ncols = _grid_layout(combos)
     algos = [a for a in ALGOS if a in set(d.algo)]
     authors = bool((d.backend == "official").any())
-    fig, axes, lay = _canvas(th, nrows, ncols, headline_convergence(d),
-                             f"Lower is better. The shaded zone is close enough: {CLOSE}.")
+    fig, axes, lay = _canvas(
+        th, nrows, ncols, headline_convergence(d), f"Lower is better. The shaded zone is close enough: {CLOSE}."
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     out = []
@@ -381,8 +505,13 @@ def fig_efficiency(df: pd.DataFrame, th: Theme, exp: str):
     combos = _combos(d)
     nrows, ncols = _grid_layout(combos)
     algos = [a for a in ALGOS if a in set(d.algo)]
-    fig, axes, lay = _canvas(th, nrows, ncols, headline_efficiency(d),
-                             f"Work is counted, not timed, so it does not depend on the computer. Shaded zone: {CLOSE}.")
+    fig, axes, lay = _canvas(
+        th,
+        nrows,
+        ncols,
+        headline_efficiency(d),
+        f"Work is counted, not timed, so it does not depend on the computer. Shaded zone: {CLOSE}.",
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     out = []
@@ -419,9 +548,13 @@ def fig_wallclock(df: pd.DataFrame, th: Theme, exp: str):
     per_row, ncols = _grid_layout(combos)
     algos = [a for a in ALGOS if a in set(d.algo)]
     fig, axes, lay = _canvas(
-        th, len(backends) * per_row, ncols, headline_wallclock(d),
+        th,
+        len(backends) * per_row,
+        ncols,
+        headline_wallclock(d),
         f"Compare lines only within a row: the two rows ran different software. Shaded zone: {CLOSE}. "
-        "o-means is built for GPUs, so its time on this CPU is not representative.")
+        "o-means is built for GPUs, so its time on this CPU is not representative.",
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     out = []
@@ -460,9 +593,14 @@ def fig_train_vs_test(df: pd.DataFrame, th: Theme, exp: str):
     combos = _combos(d)
     nrows, ncols = _grid_layout(combos)
     algos = [a for a in ALGOS if a in set(d.algo)]
-    fig, axes, lay = _canvas(th, nrows, ncols, "Does it also work on data the method has never seen?",
-                             "Each dot is one setting. A dot on the diagonal means equally good on the data it learned "
-                             "from and on new data; below it, better on new data.")
+    fig, axes, lay = _canvas(
+        th,
+        nrows,
+        ncols,
+        "Does it also work on data the method has never seen?",
+        "Each dot is one setting. A dot on the diagonal means equally good on the data it learned "
+        "from and on new data; below it, better on new data.",
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     out = []
@@ -473,8 +611,14 @@ def fig_train_vs_test(df: pd.DataFrame, th: Theme, exp: str):
         sub = d[(d.n == n) & (d.k == k)]
         rows = []
         for (algo, budget), g in sub.groupby(["algo", "budget"]):
-            rows.append({"algo": algo, "budget": budget, "train": 100 * g.rel_train_vs_lloyd25_ref.median(),
-                         "test": 100 * g.rel_test_vs_lloyd25_ref.median()})
+            rows.append(
+                {
+                    "algo": algo,
+                    "budget": budget,
+                    "train": 100 * g.rel_train_vs_lloyd25_ref.median(),
+                    "test": 100 * g.rel_test_vs_lloyd25_ref.median(),
+                }
+            )
         t = pd.DataFrame(rows)
         lim = [min(t.train.min(), t.test.min(), -0.2) * 1.15, max(t.train.max(), t.test.max(), 0.2) * 1.15]
         ax.set_xlim(lim)
@@ -484,12 +628,28 @@ def fig_train_vs_test(df: pd.DataFrame, th: Theme, exp: str):
             g = t[t.algo == algo].sort_values("budget")
             c = th.series[algo]
             ax.plot(g.train, g.test, color=c, lw=2, zorder=3)
-            ax.plot(g.train, g.test, linestyle="", marker=MARKER[algo], markersize=7, markerfacecolor=c,
-                    markeredgecolor=th.surface, markeredgewidth=1.4, zorder=4)
+            ax.plot(
+                g.train,
+                g.test,
+                linestyle="",
+                marker=MARKER[algo],
+                markersize=7,
+                markerfacecolor=c,
+                markeredgecolor=th.surface,
+                markeredgewidth=1.4,
+                zorder=4,
+            )
             dx, dy, ha = LABEL_OFFSET[algo]  # each algorithm labels in its own direction so labels never collide
             for _, r in pd.concat([g.head(1), g.tail(1)]).drop_duplicates().iterrows():  # label the two extremes only
-                ax.annotate(_passes(r.budget), (r.train, r.test), xytext=(dx, dy), textcoords="offset points",
-                            ha=ha, fontsize=8.2, color=th.ink2)
+                ax.annotate(
+                    _passes(r.budget),
+                    (r.train, r.test),
+                    xytext=(dx, dy),
+                    textcoords="offset points",
+                    ha=ha,
+                    fontsize=8.2,
+                    color=th.ink2,
+                )
         _gap_axis(ax, th, "x", direction=False)
         _gap_axis(ax, th, "y", direction=False)
         ax.axhline(0, color=th.axis, lw=0.8, zorder=1)
@@ -499,8 +659,7 @@ def fig_train_vs_test(df: pd.DataFrame, th: Theme, exp: str):
         _ylab(ax, i, ncols, "Gap on new data")
         out.append(t.assign(n=n, k=k)[["n", "k", *t.columns]])
     hs, ls = _handles(th, algos)
-    _header(fig, th, lay, hs, ls,
-            _foot(d, spread=False) + " · labels show the fewest and the most passes tried")
+    _header(fig, th, lay, hs, ls, _foot(d, spread=False) + " · labels show the fewest and the most passes tried")
     return fig, pd.concat(out, ignore_index=True)
 
 
@@ -511,19 +670,28 @@ def fig_omeans_cost(df: pd.DataFrame, th: Theme, exp: str):
     o, e = d[d.algo == "omeans"], d[d.algo == "emeans"]
     if o.empty or e.empty:
         return None
-    m = o.merge(e[["n", "k", "seed", "budget", "distance_computations"]], on=["n", "k", "seed", "budget"],
-                suffixes=("", "_e"))
+    m = o.merge(
+        e[["n", "k", "seed", "budget", "distance_computations"]], on=["n", "k", "seed", "budget"], suffixes=("", "_e")
+    )
     if m.empty:
         return None
     m["total_vs_e"] = m["distance_computations"] / m["distance_computations_e"]
     combos = _combos(m)
     nrows, ncols = _grid_layout(combos)
     typical = float(m.groupby(["n", "k", "budget"]).total_vs_e.median().median())
-    title = (f"o-means does about {typical:.0%} of the work e-means does" if typical < 0.98
-             else "o-means does about as much work as e-means")
-    fig, axes, lay = _canvas(th, nrows, ncols, title,
-                             "Filled: o-means' total work compared with e-means, at the same number of passes. Hollow: how "
-                             "much of a full search it still performs. Lower means more work skipped.")
+    title = (
+        f"o-means does about {typical:.0%} of the work e-means does"
+        if typical < 0.98
+        else "o-means does about as much work as e-means"
+    )
+    fig, axes, lay = _canvas(
+        th,
+        nrows,
+        ncols,
+        title,
+        "Filled: o-means' total work compared with e-means, at the same number of passes. Hollow: how "
+        "much of a full search it still performs. Lower means more work skipped.",
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     c = th.series["omeans"]
@@ -533,18 +701,52 @@ def fig_omeans_cost(df: pd.DataFrame, th: Theme, exp: str):
         ax.set_visible(True)
         _style(ax, th)
         sub = m[(m.n == n) & (m.k == k)]
-        g = sub.groupby("budget").agg(total=("total_vs_e", "median"), actual=("assign_fraction_actual", "median"),
-                                      nominal=("assign_fraction_nominal", "median")).reset_index()
+        g = (
+            sub.groupby("budget")
+            .agg(
+                total=("total_vs_e", "median"),
+                actual=("assign_fraction_actual", "median"),
+                nominal=("assign_fraction_nominal", "median"),
+            )
+            .reset_index()
+        )
         x = np.arange(len(g))
         nom = float(g.nominal.median())
         ax.axhline(nom, color=th.axis, lw=1.2, zorder=1)
-        ax.annotate("what the design promises on paper", xy=(1.0, nom), xycoords=("axes fraction", "data"), xytext=(-2, 4),
-                    textcoords="offset points", ha="right", va="bottom", fontsize=8.2, color=th.muted)
+        ax.annotate(
+            "what the design promises on paper",
+            xy=(1.0, nom),
+            xycoords=("axes fraction", "data"),
+            xytext=(-2, 4),
+            textcoords="offset points",
+            ha="right",
+            va="bottom",
+            fontsize=8.2,
+            color=th.muted,
+        )
         ax.plot(x, g.total, color=c, lw=2, zorder=3)
-        ax.plot(x, g.total, linestyle="", marker="^", markersize=8, markerfacecolor=c, markeredgecolor=th.surface,
-                markeredgewidth=1.4, zorder=4)
-        ax.plot(x, g.actual, linestyle="", marker="^", markersize=8, markerfacecolor=th.surface, markeredgecolor=c,
-                markeredgewidth=1.8, zorder=4)
+        ax.plot(
+            x,
+            g.total,
+            linestyle="",
+            marker="^",
+            markersize=8,
+            markerfacecolor=c,
+            markeredgecolor=th.surface,
+            markeredgewidth=1.4,
+            zorder=4,
+        )
+        ax.plot(
+            x,
+            g.actual,
+            linestyle="",
+            marker="^",
+            markersize=8,
+            markerfacecolor=th.surface,
+            markeredgecolor=c,
+            markeredgewidth=1.8,
+            zorder=4,
+        )
         ax.set_xticks(x)
         ax.set_xticklabels([_fmt_num(b) for b in g.budget])
         ax.set_xlim(-0.5, len(g) - 0.5)
@@ -554,13 +756,38 @@ def fig_omeans_cost(df: pd.DataFrame, th: Theme, exp: str):
         ax.set_xlabel("Passes over the data", fontsize=9.5)
         _ylab(ax, i, ncols, "Share of the work")
         out.append(g.assign(n=n, k=k)[["n", "k", *g.columns]])
-    hs = [Line2D([], [], color=c, lw=2, marker="^", markersize=8, markerfacecolor=c, markeredgecolor=th.surface,
-                 markeredgewidth=1.4),
-          Line2D([], [], color=c, lw=0, marker="^", markersize=8, markerfacecolor=th.surface, markeredgecolor=c,
-                 markeredgewidth=1.8)]
-    _header(fig, th, lay, hs, ["Total work vs e-means (including keeping its index up to date)",
-                               "Share of a full search it still performs"],
-            _foot(m, spread=False, stretch=False) + " · medians across repeats")
+    hs = [
+        Line2D(
+            [],
+            [],
+            color=c,
+            lw=2,
+            marker="^",
+            markersize=8,
+            markerfacecolor=c,
+            markeredgecolor=th.surface,
+            markeredgewidth=1.4,
+        ),
+        Line2D(
+            [],
+            [],
+            color=c,
+            lw=0,
+            marker="^",
+            markersize=8,
+            markerfacecolor=th.surface,
+            markeredgecolor=c,
+            markeredgewidth=1.8,
+        ),
+    ]
+    _header(
+        fig,
+        th,
+        lay,
+        hs,
+        ["Total work vs e-means (including keeping its index up to date)", "Share of a full search it still performs"],
+        _foot(m, spread=False, stretch=False) + " · medians across repeats",
+    )
     return fig, pd.concat(out, ignore_index=True)
 
 
@@ -578,13 +805,22 @@ def fig_parity(df: pd.DataFrame, th: Theme, exp: str):
     m["diff_test_pct"] = 100 * (m.test_mse - m.test_mse_off) / m.test_mse_off
     m["diff_train_pct"] = 100 * (m.train_mse - m.train_mse_off) / m.train_mse_off
     worst = float(m.diff_test_pct.abs().max())
-    title = (f"Our code matches the authors' code to within {worst:.2g}%" if worst <= GOOD else
-             f"Our code differs from the authors' code by up to {worst:.2g}%, more than the {GOOD:g}% we count as the same")
+    title = (
+        f"Our code matches the authors' code to within {worst:.2g}%"
+        if worst <= GOOD
+        else f"Our code differs from the authors' code by up to {worst:.2g}%, more than the {GOOD:g}% we count as the same"
+    )
     combos = _combos(m)
     nrows, ncols = _grid_layout(combos)
-    fig, axes, lay = _canvas(th, nrows, ncols, title,
-                             f"Each dot is one run with the same data and the same starting point. The shaded zone "
-                             f"(±{GOOD:g}%) is counted as the same result.", panel=(4.7, 3.3))
+    fig, axes, lay = _canvas(
+        th,
+        nrows,
+        ncols,
+        title,
+        f"Each dot is one run with the same data and the same starting point. The shaded zone "
+        f"(±{GOOD:g}%) is counted as the same result.",
+        panel=(4.7, 3.3),
+    )
     for ax in axes.ravel():
         ax.set_visible(False)
     algos = [a for a in ("lloyd", "emeans") if a in set(m.algo)]
@@ -601,8 +837,18 @@ def fig_parity(df: pd.DataFrame, th: Theme, exp: str):
         for xi, (algo, budget) in enumerate(slots):
             g = sub[(sub.algo == algo) & (sub.budget == budget)]
             c = th.series[algo]
-            ax.plot(xi + rng.uniform(-0.12, 0.12, len(g)), g.diff_test_pct, linestyle="", marker=MARKER[algo],
-                    markersize=7, markerfacecolor=c, markeredgecolor=th.surface, markeredgewidth=1.2, alpha=0.6, zorder=3)
+            ax.plot(
+                xi + rng.uniform(-0.12, 0.12, len(g)),
+                g.diff_test_pct,
+                linestyle="",
+                marker=MARKER[algo],
+                markersize=7,
+                markerfacecolor=c,
+                markeredgecolor=th.surface,
+                markeredgewidth=1.2,
+                alpha=0.6,
+                zorder=3,
+            )
             med = float(g.diff_test_pct.median())
             ax.plot([xi - 0.3, xi + 0.3], [med, med], color=c, lw=2.4, zorder=4)
         ax.set_xticks(range(len(slots)))
@@ -611,14 +857,33 @@ def fig_parity(df: pd.DataFrame, th: Theme, exp: str):
         top = max(0.8, float(m.diff_test_pct.abs().max()) * 1.25)
         ax.set_ylim(-top, top)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "0%" if v == 0 else f"{v:+g}%"))
-        ax.annotate("ours is worse", xy=(0.992, 0.985), xycoords="axes fraction", va="top", ha="right", fontsize=8.5, color=th.muted)
-        ax.annotate("ours is better", xy=(0.992, 0.015), xycoords="axes fraction", va="bottom", ha="right", fontsize=8.5,
-                    color=th.muted)
+        ax.annotate(
+            "ours is worse",
+            xy=(0.992, 0.985),
+            xycoords="axes fraction",
+            va="top",
+            ha="right",
+            fontsize=8.5,
+            color=th.muted,
+        )
+        ax.annotate(
+            "ours is better",
+            xy=(0.992, 0.015),
+            xycoords="axes fraction",
+            va="bottom",
+            ha="right",
+            fontsize=8.5,
+            color=th.muted,
+        )
         _panel_title(ax, th, n, k)
         _ylab(ax, i, ncols, "Our code vs. authors' code")
-        out.append(sub[keys + ["test_mse", "test_mse_off", "diff_test_pct", "train_mse", "train_mse_off", "diff_train_pct"]])
+        out.append(
+            sub[keys + ["test_mse", "test_mse_off", "diff_test_pct", "train_mse", "train_mse_off", "diff_train_pct"]]
+        )
     hs, ls = _handles(th, algos)
-    _header(fig, th, lay, hs, ls, _foot(m, spread=False, stretch=False) + " · the short bar marks the middle of the dots")
+    _header(
+        fig, th, lay, hs, ls, _foot(m, spread=False, stretch=False) + " · the short bar marks the middle of the dots"
+    )
     return fig, pd.concat(out, ignore_index=True)
 
 
@@ -632,8 +897,13 @@ FIGURES = {
 }
 
 
-def make_figures(df: pd.DataFrame, out_dir: str | Path, experiment: str, themes: tuple[str, ...] = ("light",),
-                 only: tuple[str, ...] | None = None) -> dict[str, list[Path]]:
+def make_figures(
+    df: pd.DataFrame,
+    out_dir: str | Path,
+    experiment: str,
+    themes: tuple[str, ...] = ("light",),
+    only: tuple[str, ...] | None = None,
+) -> dict[str, list[Path]]:
     """Render every applicable figure for the requested themes; returns {figure name: [files]} (skipped figures are absent)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

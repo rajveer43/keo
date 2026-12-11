@@ -11,7 +11,11 @@ from typer.testing import CliRunner
 from keo.algos import Budget, Lloyd
 from keo.algos.init import random_row_init
 from keo.bench.experiment import (
-    BASELINE_REF_KEY, expand, load_experiment_config, make_cell_id, parse_experiment_config,
+    BASELINE_REF_KEY,
+    expand,
+    load_experiment_config,
+    make_cell_id,
+    parse_experiment_config,
 )
 from keo.bench.runner import make_algo, run_experiment, summarize
 from keo.bench.schema import COLUMNS, SCHEMA, new_row, validate_row
@@ -38,16 +42,33 @@ def ds(tmp_path, monkeypatch):
     d.mkdir(parents=True)
     with h5py.File(d / "toy.hdf5", "w") as f:
         f["train"], f["test"] = draw(N_TRAIN), draw(N_EVAL)
-    return parse_dataset_config({
-        "name": "toy", "d": D, "n_train": N_TRAIN, "n_eval": N_EVAL, "normalize": False,
-        "source": {"type": "url", "url": "file:///unused", "filename": "toy.hdf5", "format": "hdf5",
-                   "train_key": "train", "eval_key": "test"},
-    })
+    return parse_dataset_config(
+        {
+            "name": "toy",
+            "d": D,
+            "n_train": N_TRAIN,
+            "n_eval": N_EVAL,
+            "normalize": False,
+            "source": {
+                "type": "url",
+                "url": "file:///unused",
+                "filename": "toy.hdf5",
+                "format": "hdf5",
+                "train_key": "train",
+                "eval_key": "test",
+            },
+        }
+    )
 
 
 def exp_cfg(**over):
     raw = {
-        "name": "t", "dataset": "toy", "n": [2000], "k": [16], "seeds": [0, 1], "warmup": False,
+        "name": "t",
+        "dataset": "toy",
+        "n": [2000],
+        "k": [16],
+        "seeds": [0, 1],
+        "warmup": False,
         "runs": [
             {"algo": "lloyd", "backend": "reference", "budgets": [1, 3, 25]},
             {"algo": "emeans", "backend": "reference", "budgets": [1, 2]},
@@ -85,7 +106,14 @@ def test_schema_rejects_unknown_missing_and_wrong_types():
 
 # ------------------------------------------------------------------ experiment config + expansion
 def test_experiment_config_validation():
-    base = {"name": "x", "dataset": "d", "n": [100], "k": [4], "seeds": [0], "runs": [{"algo": "lloyd", "budgets": [1]}]}
+    base = {
+        "name": "x",
+        "dataset": "d",
+        "n": [100],
+        "k": [4],
+        "seeds": [0],
+        "runs": [{"algo": "lloyd", "budgets": [1]}],
+    }
     parse_experiment_config(base)
     bad = [
         {"runs": [{"algo": "nope", "budgets": [1]}]},
@@ -118,8 +146,13 @@ def test_expand_merges_duplicate_specs_and_adds_baseline(ds):
 
 
 def test_expand_sorts_baseline_first_within_each_cell_group(ds):
-    e = exp_cfg(runs=[{"algo": "lloyd", "budgets": [3], "params": {"init": "kmeanspp"}},
-                      {"algo": "lloyd", "budgets": [25]}, {"algo": "emeans", "budgets": [1]}])
+    e = exp_cfg(
+        runs=[
+            {"algo": "lloyd", "budgets": [3], "params": {"init": "kmeanspp"}},
+            {"algo": "lloyd", "budgets": [25]},
+            {"algo": "emeans", "budgets": [1]},
+        ]
+    )
     plan = expand(e, ds)
     firsts = {}
     for u in plan.units:
@@ -128,8 +161,11 @@ def test_expand_sorts_baseline_first_within_each_cell_group(ds):
 
 
 def test_expand_skips_invalid_nk_and_unavailable_adapters_with_reasons(ds):
-    e = exp_cfg(k=[16, 1000], n=[2000, None],
-                runs=[{"algo": "lloyd", "budgets": [25]}, {"algo": "omeans", "backend": "official", "budgets": [1]}])
+    e = exp_cfg(
+        k=[16, 1000],
+        n=[2000, None],
+        runs=[{"algo": "lloyd", "budgets": [25]}, {"algo": "omeans", "backend": "official", "budgets": [1]}],
+    )
     plan = expand(e, ds, availability={"official_omeans": (False, "no fork")})
     reasons = [s["reason"] for s in plan.skipped]
     assert any("n/k <" in r for r in reasons) and any("no fork" in r for r in reasons)
@@ -141,10 +177,15 @@ def test_cell_ids_are_stable_and_distinguish_every_axis():
     key = BASELINE_REF_KEY
     base = make_cell_id("d", False, 100, 4, key, 25, 0)
     assert base == make_cell_id("d", False, 100, 4, key, 25, 0)
-    others = {make_cell_id("d2", False, 100, 4, key, 25, 0), make_cell_id("d", True, 100, 4, key, 25, 0),
-              make_cell_id("d", False, 101, 4, key, 25, 0), make_cell_id("d", False, 100, 5, key, 25, 0),
-              make_cell_id("d", False, 100, 4, key, 10, 0), make_cell_id("d", False, 100, 4, key, 25, 1),
-              make_cell_id("d", False, 100, 4, ("lloyd", "reference", None, '{"init":"kmeanspp"}'), 25, 0)}
+    others = {
+        make_cell_id("d2", False, 100, 4, key, 25, 0),
+        make_cell_id("d", True, 100, 4, key, 25, 0),
+        make_cell_id("d", False, 101, 4, key, 25, 0),
+        make_cell_id("d", False, 100, 5, key, 25, 0),
+        make_cell_id("d", False, 100, 4, key, 10, 0),
+        make_cell_id("d", False, 100, 4, key, 25, 1),
+        make_cell_id("d", False, 100, 4, ("lloyd", "reference", None, '{"init":"kmeanspp"}'), 25, 0),
+    }
     assert base not in others and len(others) == 7
 
 
@@ -179,7 +220,15 @@ def test_end_to_end_rows_are_complete_valid_and_baseline_is_zero(ds, tmp_path):
     assert s.n_failed == 0 and s.n_ok == s.n_cells_planned == 2 * (3 + 2 + 1)
     df = ResultStore(out).read_all()
     assert set(df.status) == {"ok"} and df.cell_id.is_unique
-    for col in ("train_mse", "val_mse", "test_mse", "t_fit", "distance_computations", "hardware_json", "rel_test_vs_lloyd25_ref"):
+    for col in (
+        "train_mse",
+        "val_mse",
+        "test_mse",
+        "t_fit",
+        "distance_computations",
+        "hardware_json",
+        "rel_test_vs_lloyd25_ref",
+    ):
         assert df[col].notna().all(), col
     l25 = df[(df.algo == "lloyd") & (df.budget == 25)]
     assert (l25.rel_test_vs_lloyd25_ref == 0).all() and (l25.rel_train_vs_lloyd25_ref == 0).all()
@@ -265,7 +314,9 @@ def test_dry_run_writes_no_rows(ds, tmp_path):
 
 
 def test_official_lloyd_baseline_fills_the_official_relative_columns(ds, tmp_path):
-    e = exp_cfg(runs=[{"algo": "lloyd", "backend": "official", "budgets": [25]}, {"algo": "emeans", "budgets": [2]}], seeds=[0])
+    e = exp_cfg(
+        runs=[{"algo": "lloyd", "backend": "official", "budgets": [25]}, {"algo": "emeans", "budgets": [2]}], seeds=[0]
+    )
     out = tmp_path / "o"
     s = run_experiment(e, ds, out, log=QUIET)
     assert s.n_failed == 0
@@ -315,7 +366,8 @@ def test_summarize_groups_by_algo_backend_budget(ds, tmp_path):
 def test_cli_run_dry_run_and_status(tmp_path, monkeypatch):
     cfg = tmp_path / "exp.yaml"
     cfg.write_text(
-        "name: cli\ndataset: glove100\nn: [50000]\nk: [512]\nseeds: [0]\nruns:\n  - {algo: lloyd, budgets: [1, 25]}\n")
+        "name: cli\ndataset: glove100\nn: [50000]\nk: [512]\nseeds: [0]\nruns:\n  - {algo: lloyd, budgets: [1, 25]}\n"
+    )
     r = CliRunner().invoke(app, ["run", str(cfg), "--dry-run", "--out", str(tmp_path / "res")])
     assert r.exit_code == 0 and "DRY RUN cells planned=2" in r.output
     monkeypatch.setenv("KEO_RESULTS_DIR", str(tmp_path / "rr"))

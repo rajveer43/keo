@@ -26,9 +26,10 @@ def test_split_revival_mass_accounting_and_halving():
     st = revive_split(S, N, 0.1, np.random.default_rng(1))
     assert (st.n_dead, st.n_revived, st.n_skipped) == (3, 3, 0)
     # total mass changes by exactly minus the dead clusters' old mass
-    assert float(N.sum()) == np.float32(float(N0.sum()) - old_dead_mass) or abs(
-        float(N.sum()) - (float(N0.sum()) - old_dead_mass)
-    ) < 1e-3
+    assert (
+        float(N.sum()) == np.float32(float(N0.sum()) - old_dead_mass)
+        or abs(float(N.sum()) - (float(N0.sum()) - old_dead_mass)) < 1e-3
+    )
     changed = (N != N0).nonzero().flatten().tolist()
     donors = [j for j in changed if j not in dead]
     assert len(donors) == 3 and len(set(donors)) == 3  # distinct donors (without replacement)
@@ -47,7 +48,8 @@ def test_split_children_are_alternating_one_pm_delta_perturbations():
     revive_split(S, N, 0.1, np.random.default_rng(2))
     donor = [j for j in range(len(N)) if j != 5 and N[j] != N0[j]][0]
     c_dead, c_donor = S[5] / N[5], S[donor] / N[donor]
-    up = torch.ones(C.shape[1]); down = torch.ones(C.shape[1])
+    up = torch.ones(C.shape[1])
+    down = torch.ones(C.shape[1])
     up[0::2], up[1::2] = 1 + BF16_EPS, 1 - BF16_EPS
     down[0::2], down[1::2] = 1 - BF16_EPS, 1 + BF16_EPS
     assert torch.allclose(c_dead, C0[donor] * up, rtol=1e-5)

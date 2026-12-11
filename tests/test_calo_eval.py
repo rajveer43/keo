@@ -1,4 +1,5 @@
 """Helpers of scripts/calo_cluster_eval.py and the dataset grouping of scripts/cross_dataset_table.py (issue #11)."""
+
 import hashlib
 import sys
 from pathlib import Path
@@ -21,7 +22,11 @@ def test_layer_map_counts_bins_and_skips_empty_layers(tmp_path):
     f.write_text(XML)
     ctx = SimpleNamespace(xml=f, xml_sha=hashlib.sha256(XML.encode()).hexdigest(), cfg=SimpleNamespace(d=2 + 6 + 1))
     layers = ev.layer_map(ctx)
-    assert [(L["id"], L["nr"], L["na"], L["start"], L["n"]) for L in layers] == [(0, 2, 1, 0, 2), (1, 3, 2, 2, 6), (3, 1, 1, 8, 1)]
+    assert [(L["id"], L["nr"], L["na"], L["start"], L["n"]) for L in layers] == [
+        (0, 2, 1, 0, 2),
+        (1, 3, 2, 2, 6),
+        (3, 1, 1, 8, 1),
+    ]
     ctx.xml_sha = "0" * 64
     with pytest.raises(SystemExit):
         ev.layer_map(ctx)
@@ -57,8 +62,16 @@ def test_to_mev_undoes_zscore_then_log1p():
 
 
 def test_matched_budget_picks_the_first_measured_budget_at_or_after_the_median_crossing():
-    ct = pd.DataFrame({"k": 1024, "algo": "emeans", "backend": "reference", "seed": [0, 1, 2], "passes": [1.7, 1.9, 1.8],
-                       "crossed": True})
+    ct = pd.DataFrame(
+        {
+            "k": 1024,
+            "algo": "emeans",
+            "backend": "reference",
+            "seed": [0, 1, 2],
+            "passes": [1.7, 1.9, 1.8],
+            "crossed": True,
+        }
+    )
     assert ev.matched_budget(ct, 1024, "emeans") == 2.0
     ct.loc[0, "crossed"] = False  # a seed that never crossed: fall back to the largest budget
     assert ev.matched_budget(ct, 1024, "emeans") == ev.EPOCHS[-1]
@@ -68,8 +81,12 @@ def test_matched_budget_picks_the_first_measured_budget_at_or_after_the_median_c
 
 def test_parity_by_budget_reports_the_rows_the_reference_drops():
     base = dict(n=100, k=4, seed=0, algo="emeans", budget=2.0, batch_size=30)
-    df = pd.DataFrame([dict(base, backend="reference", test_mse=1.01, train_mse=1.0, n_updates=6),
-                       dict(base, backend="official", test_mse=1.00, train_mse=1.0, n_updates=8)])
+    df = pd.DataFrame(
+        [
+            dict(base, backend="reference", test_mse=1.01, train_mse=1.0, n_updates=6),
+            dict(base, backend="official", test_mse=1.00, train_mse=1.0, n_updates=8),
+        ]
+    )
     t = ev.parity_by_budget(df)
     assert t.dropped_row_share.iloc[0] == pytest.approx(0.10)  # 100 mod 30 = 10 rows
     assert t.median_test_diff_pct.iloc[0] == pytest.approx(1.0) and t.updates_official.iloc[0] == 8
@@ -80,7 +97,17 @@ def test_cross_dataset_groups_keep_detectors_apart_from_embeddings():
     assert cdt.group_of("higgs28") == "tabular physics features"
     assert cdt.group_of("glove100") == "embeddings"
     assert cdt.group_of("calo1photons368") != cdt.group_of("glove100")
-    row = dict(dataset="calo1photons368", n=10, k=2, algo="emeans", backend="reference", seed=0, status="ok", budget=1.0,
-               rel_test_vs_lloyd25_ref=-0.1, distance_computations=20.0)
+    row = dict(
+        dataset="calo1photons368",
+        n=10,
+        k=2,
+        algo="emeans",
+        backend="reference",
+        seed=0,
+        status="ok",
+        budget=1.0,
+        rel_test_vs_lloyd25_ref=-0.1,
+        distance_computations=20.0,
+    )
     t = cdt.table(pd.DataFrame([row, dict(row, budget=2.0, rel_test_vs_lloyd25_ref=-0.2, distance_computations=40.0)]))
     assert t.group.iloc[0] == "calorimeter voxel energies" and list(t.columns)[-1] == "group"

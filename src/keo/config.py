@@ -28,10 +28,16 @@ class SourceConfig:
     eval_key: str
     sha256: str = ""
     expected_bytes: int | None = None
-    train_energy_key: str = ""  # optional per-row label vectors stored next to the features (CaloChallenge incident energy)
+    train_energy_key: str = (
+        ""  # optional per-row label vectors stored next to the features (CaloChallenge incident energy)
+    )
     eval_energy_key: str = ""
-    data_dir: str = ""  # share another dataset's folder under data/ (preprocessing variants of one file); default: own name
-    side_arrays: tuple[str, ...] = ()  # per-row extras stored as <train_key>_<name> / <eval_key>_<name>, never features (A66)
+    data_dir: str = (
+        ""  # share another dataset's folder under data/ (preprocessing variants of one file); default: own name
+    )
+    side_arrays: tuple[
+        str, ...
+    ] = ()  # per-row extras stored as <train_key>_<name> / <eval_key>_<name>, never features (A66)
 
 
 @dataclass(frozen=True)

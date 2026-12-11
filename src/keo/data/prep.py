@@ -41,8 +41,9 @@ def row_hashes(X: np.ndarray) -> list[bytes]:
     return [hashlib.blake2b(X[i].tobytes(), digest_size=16).digest() for i in range(X.shape[0])]
 
 
-def dedup_eval_against_train(train: np.ndarray, eval_: np.ndarray,
-                             keep_all_zero: bool = False) -> tuple[np.ndarray, dict[str, int]]:
+def dedup_eval_against_train(
+    train: np.ndarray, eval_: np.ndarray, keep_all_zero: bool = False
+) -> tuple[np.ndarray, dict[str, int]]:
     """Return indices of eval rows to keep (not present in train, first occurrence only).
 
     keep_all_zero: an all-zero row is a real observation (a shower that deposited nothing), not a copy-paste error,
@@ -192,8 +193,13 @@ def load_side_arrays(cfg: DatasetConfig) -> tuple[dict[str, np.ndarray], dict[st
 
 
 def _describe(a: np.ndarray) -> dict[str, Any]:
-    out: dict[str, Any] = {"n": int(a.shape[0]), "min": float(a.min()), "median": float(np.median(a)),
-                           "mean": float(a.mean()), "max": float(a.max())}
+    out: dict[str, Any] = {
+        "n": int(a.shape[0]),
+        "min": float(a.min()),
+        "median": float(np.median(a)),
+        "mean": float(a.mean()),
+        "max": float(a.max()),
+    }
     u, c = np.unique(a, return_counts=True)
     if u.size <= 10:
         out["counts"] = {str(x.item()): int(y) for x, y in zip(u, c)}
@@ -223,9 +229,14 @@ def prepare(cfg: DatasetConfig) -> Prepared:
     rep["raw_norm_stats_train"] = norm_stats(train_raw)
     rep["raw_norm_stats_eval"] = norm_stats(eval_raw)
     rep["train_internal_duplicates"] = count_internal_duplicates(train_raw)
-    rep["raw_nonzero_fraction"] = {"train": float(np.count_nonzero(train_raw)) / train_raw.size,
-                                   "eval": float(np.count_nonzero(eval_raw)) / eval_raw.size}
-    rep["raw_all_zero_rows"] = {"train": int((~train_raw.any(axis=1)).sum()), "eval": int((~eval_raw.any(axis=1)).sum())}
+    rep["raw_nonzero_fraction"] = {
+        "train": float(np.count_nonzero(train_raw)) / train_raw.size,
+        "eval": float(np.count_nonzero(eval_raw)) / eval_raw.size,
+    }
+    rep["raw_all_zero_rows"] = {
+        "train": int((~train_raw.any(axis=1)).sum()),
+        "eval": int((~eval_raw.any(axis=1)).sum()),
+    }
     rep["raw_min"] = float(min(train_raw.min(), eval_raw.min()))
     rep["raw_max"] = float(max(train_raw.max(), eval_raw.max()))
 
@@ -254,8 +265,10 @@ def prepare(cfg: DatasetConfig) -> Prepared:
     rep["transform"] = cfg.transform
     if cfg.transform != "none":
         # float64 end to end; the cast to float32 happens once, after the optional standardisation
-        rep["transform_all_zero_rows"] = {"train": int((~train.astype(np.float64).any(axis=1)).sum()),
-                                          "eval": int((~eval_.astype(np.float64).any(axis=1)).sum())}
+        rep["transform_all_zero_rows"] = {
+            "train": int((~train.astype(np.float64).any(axis=1)).sum()),
+            "eval": int((~eval_.astype(np.float64).any(axis=1)).sum()),
+        }
         train, eval_ = apply_transform(train, cfg.transform), apply_transform(eval_, cfg.transform)
         if not cfg.standardize:
             train, eval_ = train.astype(np.float32), eval_.astype(np.float32)
@@ -269,7 +282,8 @@ def prepare(cfg: DatasetConfig) -> Prepared:
         absmax = np.maximum(np.abs(train).max(axis=0), np.abs(eval_).max(axis=0))
         j = int(absmax.argmax())
         rep["standardizer"] = {
-            "max_abs_z": float(absmax[j]), "max_abs_z_feature": j,
+            "max_abs_z": float(absmax[j]),
+            "max_abs_z_feature": j,
             "max_abs_z_feature_train_nonzero_fraction": float(np.mean(train_raw[:, j] != 0.0)),
             "fitted_on": "train",
             "n_features": int(mean.shape[0]),
@@ -282,21 +296,34 @@ def prepare(cfg: DatasetConfig) -> Prepared:
     val, test = eval_[val_idx], eval_[test_idx]
     rep["sizes"] = {"train": int(train.shape[0]), "val": int(val.shape[0]), "test": int(test.shape[0])}
     if train_e is not None:
+
         def counts(e: np.ndarray) -> dict:
             u, c = np.unique(e, return_counts=True)
             return {str(int(a)): int(b) for a, b in zip(u, c)}
 
-        rep["energy_counts"] = {"train": counts(train_e), "val": counts(eval_e[val_idx]), "test": counts(eval_e[test_idx])}
+        rep["energy_counts"] = {
+            "train": counts(train_e),
+            "val": counts(eval_e[val_idx]),
+            "test": counts(eval_e[test_idx]),
+        }
     val_side = {n: v[val_idx] for n, v in eval_side.items()}
     test_side = {n: v[test_idx] for n, v in eval_side.items()}
     if train_side:
-        rep["side_arrays"] = {n: {"train": _describe(train_side[n]), "val": _describe(val_side[n]),
-                                  "test": _describe(test_side[n])} for n in train_side}
+        rep["side_arrays"] = {
+            n: {"train": _describe(train_side[n]), "val": _describe(val_side[n]), "test": _describe(test_side[n])}
+            for n in train_side
+        }
     return Prepared(
-        train=train, val=val, test=test, report=rep,
-        train_side=train_side, val_side=val_side, test_side=test_side,
+        train=train,
+        val=val,
+        test=test,
+        report=rep,
+        train_side=train_side,
+        val_side=val_side,
+        test_side=test_side,
         train_energy=train_e,
         val_energy=eval_e[val_idx] if eval_e is not None else None,
         test_energy=eval_e[test_idx] if eval_e is not None else None,
-        val_rows=eval_rows[val_idx], test_rows=eval_rows[test_idx],
+        val_rows=eval_rows[val_idx],
+        test_rows=eval_rows[test_idx],
     )

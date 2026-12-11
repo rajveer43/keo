@@ -16,7 +16,9 @@ def git_sha(root: Path | None = None) -> str | None:
     try:
         out = subprocess.run(
             ["git", "-C", str(root or project_root()), "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
     except Exception:

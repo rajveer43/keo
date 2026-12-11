@@ -31,7 +31,14 @@ from keo.algos.adapters._worker_client import AdapterUnavailable
 from keo.algos.adapters.registry import adapter_status, get_adapter
 from keo.algos.init import random_row_init
 from keo.bench.experiment import (
-    BASELINE_OFF_KEY, BASELINE_REF_KEY, ExperimentConfig, RunSpec, Unit, canonical_json, expand, make_cell_id,
+    BASELINE_OFF_KEY,
+    BASELINE_REF_KEY,
+    ExperimentConfig,
+    RunSpec,
+    Unit,
+    canonical_json,
+    expand,
+    make_cell_id,
 )
 from keo.bench.provenance import git_sha, peak_rss_mb, utc_now
 from keo.bench.schema import new_row
@@ -59,8 +66,10 @@ class RunSummary:
 
     def line(self) -> str:
         tag = "DRY RUN " if self.dry_run else ""
-        return (f"{tag}cells planned={self.n_cells_planned} (units={self.n_units}) resumed={self.n_cells_resumed} "
-                f"ok={self.n_ok} failed={self.n_failed} skipped-groups={len(self.skipped)} in {self.seconds:.1f}s")
+        return (
+            f"{tag}cells planned={self.n_cells_planned} (units={self.n_units}) resumed={self.n_cells_resumed} "
+            f"ok={self.n_ok} failed={self.n_failed} skipped-groups={len(self.skipped)} in {self.seconds:.1f}s"
+        )
 
 
 def make_algo(spec: RunSpec):
@@ -90,7 +99,9 @@ def _rel(x: float | None, ref: float | None) -> float | None:
 class _Ctx:
     """Everything that is constant for one run_experiment call."""
 
-    def __init__(self, exp: ExperimentConfig, ds: DatasetConfig, prep: Prepared, store: ResultStore, hw: dict[str, Any]):
+    def __init__(
+        self, exp: ExperimentConfig, ds: DatasetConfig, prep: Prepared, store: ResultStore, hw: dict[str, Any]
+    ):
         self.exp, self.ds, self.prep, self.store = exp, ds, prep, store
         self.hw_json = canonical_json(hw)
         self.torch_threads = int(hw.get("torch_threads") or 0)
@@ -133,31 +144,60 @@ def _evaluate(ctx: _Ctx, n: int, k: int, C: np.ndarray) -> dict[str, Any]:
     labels, _ = assign(tr, C)
     stats = cluster_stats(labels, k)
     return {
-        "train_mse": mse(tr, C, labels), "val_mse": mse(ctx.prep.val, C), "test_mse": mse(ctx.prep.test, C),
-        "train_eval_n": int(tr.shape[0]), **stats,
+        "train_mse": mse(tr, C, labels),
+        "val_mse": mse(ctx.prep.val, C),
+        "test_mse": mse(ctx.prep.test, C),
+        "train_eval_n": int(tr.shape[0]),
+        **stats,
     }
 
 
-def _build_row(ctx: _Ctx, unit: Unit, budget: float, algo: Any, seed: int, fit: dict[str, Any] | None,
-               error: str | None) -> dict[str, Any]:
+def _build_row(
+    ctx: _Ctx, unit: Unit, budget: float, algo: Any, seed: int, fit: dict[str, Any] | None, error: str | None
+) -> dict[str, Any]:
     spec, n, k = unit.spec, unit.n, unit.k
     row = new_row()
     row.update(
-        experiment=ctx.exp.name, cell_id=ctx.cid(n, k, spec.key, budget, seed), config_hash=ctx.cfg_hash,
-        dataset=ctx.ds.name, normalize=bool(ctx.ds.normalize), n=int(n), k=int(k), d=int(ctx.ds.d),
-        algo=spec.algo, backend=spec.backend, adapter=spec.adapter,
+        experiment=ctx.exp.name,
+        cell_id=ctx.cid(n, k, spec.key, budget, seed),
+        config_hash=ctx.cfg_hash,
+        dataset=ctx.ds.name,
+        normalize=bool(ctx.ds.normalize),
+        n=int(n),
+        k=int(k),
+        d=int(ctx.ds.d),
+        algo=spec.algo,
+        backend=spec.backend,
+        adapter=spec.adapter,
         variant=getattr(algo, "variant", "reference" if spec.backend == "reference" else None),
-        params_json=canonical_json(spec.params), budget_kind=spec.budget_kind, budget=float(budget), seed=int(seed),
+        params_json=canonical_json(spec.params),
+        budget_kind=spec.budget_kind,
+        budget=float(budget),
+        seed=int(seed),
         role="baseline" if (spec.key == BASELINE_REF_KEY and budget == ctx.exp.baseline_iterations) else "run",
-        status="ok" if error is None else "failed", error=error, keo_version=__version__, git_sha=ctx.git,
-        torch_threads=ctx.torch_threads, device="cpu", peak_rss_mb=peak_rss_mb(), hardware_json=ctx.hw_json,
+        status="ok" if error is None else "failed",
+        error=error,
+        keo_version=__version__,
+        git_sha=ctx.git,
+        torch_threads=ctx.torch_threads,
+        device="cpu",
+        peak_rss_mb=peak_rss_mb(),
+        hardware_json=ctx.hw_json,
         timestamp_utc=utc_now(),
     )
     if fit is None:
         return row
     ev, diag, ops, tim = fit["eval"], fit["diag"], fit["ops"], fit["timings"]
-    for key in ("train_eval_n", "train_mse", "val_mse", "test_mse", "dead_clusters", "empty_clusters",
-                "imbalance_factor", "max_over_mean"):
+    for key in (
+        "train_eval_n",
+        "train_mse",
+        "val_mse",
+        "test_mse",
+        "dead_clusters",
+        "empty_clusters",
+        "imbalance_factor",
+        "max_over_mean",
+    ):
         row[key] = _py(ev[key])
     ref_te, ref_tr = _baseline_metrics(ctx, n, k, seed, BASELINE_REF_KEY)
     off_te, off_tr = _baseline_metrics(ctx, n, k, seed, BASELINE_OFF_KEY)
@@ -166,20 +206,31 @@ def _build_row(ctx: _Ctx, unit: Unit, budget: float, algo: Any, seed: int, fit: 
         ref_te, ref_tr = row["test_mse"], row["train_mse"]
     if is_L25 and spec.key == BASELINE_OFF_KEY:
         off_te, off_tr = row["test_mse"], row["train_mse"]
-    row["rel_test_vs_lloyd25_ref"], row["rel_train_vs_lloyd25_ref"] = _rel(row["test_mse"], ref_te), _rel(row["train_mse"], ref_tr)
+    row["rel_test_vs_lloyd25_ref"], row["rel_train_vs_lloyd25_ref"] = _rel(row["test_mse"], ref_te), _rel(
+        row["train_mse"], ref_tr
+    )
     row["rel_test_vs_lloyd25_official"] = _rel(row["test_mse"], off_te)
     row["rel_train_vs_lloyd25_official"] = _rel(row["train_mse"], off_tr)
-    row.update(t_init=_py(tim.get("init")), t_setup=_py(tim.get("setup")), t_fit=_py(tim.get("fit")),
-               t_finalize=_py(tim.get("finalize")))
     row.update(
-        distance_computations=_py(ops.get("distance_computations")), assign_passes=_py(ops.get("assign_passes")),
+        t_init=_py(tim.get("init")),
+        t_setup=_py(tim.get("setup")),
+        t_fit=_py(tim.get("fit")),
+        t_finalize=_py(tim.get("finalize")),
+    )
+    row.update(
+        distance_computations=_py(ops.get("distance_computations")),
+        assign_passes=_py(ops.get("assign_passes")),
         assign_distance_computations=_py(ops.get("assign_distance_computations")),
         maintenance_distance_computations=_py(ops.get("maintenance_distance_computations")),
     )
     row.update(
-        recipe=diag.get("recipe"), batch_size=_py(diag.get("batch_size")), alpha0=_py(diag.get("alpha0")),
-        n_updates=_py(diag.get("n_updates")), n_revived_total=_py(diag.get("n_revived_total")),
-        nlist=_py(diag.get("nlist")), nprobe=_py(diag.get("nprobe")),
+        recipe=diag.get("recipe"),
+        batch_size=_py(diag.get("batch_size")),
+        alpha0=_py(diag.get("alpha0")),
+        n_updates=_py(diag.get("n_updates")),
+        n_revived_total=_py(diag.get("n_revived_total")),
+        nlist=_py(diag.get("nlist")),
+        nprobe=_py(diag.get("nprobe")),
         missed_nearest_mean=_py(diag.get("missed_nearest_mean")),
         assign_fraction_actual=_py(diag.get("assign_fraction_of_exact_actual")),
         assign_fraction_nominal=_py(diag.get("assign_fraction_of_exact_nominal")),
@@ -207,23 +258,39 @@ def _execute_unit(ctx: _Ctx, unit: Unit, pending: list[float], log: Callable[[st
             ctx.warmed.add(group)
             try:  # discarded warm-up fit of the smallest budget (A29)
                 wb = min(spec.budgets)
-                algo.fit(X, k, Budget(iterations=int(wb)) if spec.algo == "lloyd" else Budget(epochs=float(wb)),
-                         seed=0, init_centroids=C0)
+                algo.fit(
+                    X,
+                    k,
+                    Budget(iterations=int(wb)) if spec.algo == "lloyd" else Budget(epochs=float(wb)),
+                    seed=0,
+                    init_centroids=C0,
+                )
             except Exception:
                 pass
         if spec.algo == "lloyd" and spec.backend == "reference":
             top = int(max(pending))
-            res = algo.fit(X, k, Budget(iterations=top), seed=seed, init_centroids=C0, checkpoints=[int(b) for b in pending])
+            res = algo.fit(
+                X, k, Budget(iterations=top), seed=seed, init_centroids=C0, checkpoints=[int(b) for b in pending]
+            )
             for b in pending:
                 C, t_fit = res.diagnostics["snapshots"][int(b)]
-                fits[b] = {"C": C, "timings": {"init": res.timings["init"], "fit": t_fit, "finalize": 0.0},
-                           "ops": {"distance_computations": float(n) * k * b, "assign_passes": float(b)}, "diag": {}}
+                fits[b] = {
+                    "C": C,
+                    "timings": {"init": res.timings["init"], "fit": t_fit, "finalize": 0.0},
+                    "ops": {"distance_computations": float(n) * k * b, "assign_passes": float(b)},
+                    "diag": {},
+                }
         else:
             for b in pending:
                 try:
                     bud = Budget(iterations=int(b)) if spec.algo == "lloyd" else Budget(epochs=float(b))
                     res = algo.fit(X, k, bud, seed=seed, init_centroids=C0)
-                    fits[b] = {"C": res.centroids, "timings": res.timings, "ops": res.op_counts, "diag": res.diagnostics}
+                    fits[b] = {
+                        "C": res.centroids,
+                        "timings": res.timings,
+                        "ops": res.op_counts,
+                        "diag": res.diagnostics,
+                    }
                 except Exception as e:
                     ctx.store.write(_build_row(ctx, unit, b, algo, seed, None, _short_err(e)))
                     failed += 1
@@ -233,7 +300,9 @@ def _execute_unit(ctx: _Ctx, unit: Unit, pending: list[float], log: Callable[[st
     except Exception as e:  # unexpected: still recorded, never silent
         err_all = _short_err(e)
 
-    order = sorted(pending, key=lambda b: (b != ctx.exp.baseline_iterations, b)) if spec.algo == "lloyd" else list(pending)
+    order = (
+        sorted(pending, key=lambda b: (b != ctx.exp.baseline_iterations, b)) if spec.algo == "lloyd" else list(pending)
+    )
     for b in order:
         if b not in fits:
             if err_all is not None:
@@ -276,16 +345,20 @@ def run_experiment(
             raise ConfigError(f"invalid params for {spec.algo}/{spec.backend}: {spec.params} -> {_short_err(e)}") from e
 
     store = ResultStore(out_dir)
-    summary = RunSummary(out_dir=out_dir, n_cells_planned=plan.n_cells(), n_units=len(plan.units),
-                         skipped=plan.skipped, dry_run=dry_run)
+    summary = RunSummary(
+        out_dir=out_dir, n_cells_planned=plan.n_cells(), n_units=len(plan.units), skipped=plan.skipped, dry_run=dry_run
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "config.json").write_text(json.dumps(exp.as_dict(), indent=2, default=str))
     (out_dir / "skipped.json").write_text(json.dumps(plan.skipped, indent=2, default=str))
 
     todo: list[tuple[Unit, list[float]]] = []
     for u in plan.units:
-        pend = [b for b in u.budgets if not store.done(make_cell_id(ds.name, ds.normalize, u.n, u.k, u.spec.key, b, u.seed),
-                                                         retry_failed)]
+        pend = [
+            b
+            for b in u.budgets
+            if not store.done(make_cell_id(ds.name, ds.normalize, u.n, u.k, u.spec.key, b, u.seed), retry_failed)
+        ]
         summary.n_cells_resumed += len(u.budgets) - len(pend)
         if pend:
             todo.append((u, pend))
@@ -308,8 +381,10 @@ def run_experiment(
         summary.n_ok += ok
         summary.n_failed += failed
         done_units += 1
-        log(f"  [{i}/{len(todo)}] n={u.n} k={u.k} seed={u.seed} {u.spec.algo}/{u.spec.backend} budgets={pend}: "
-            f"ok={ok} failed={failed} ({time.perf_counter() - t0:.1f}s)")
+        log(
+            f"  [{i}/{len(todo)}] n={u.n} k={u.k} seed={u.seed} {u.spec.algo}/{u.spec.backend} budgets={pend}: "
+            f"ok={ok} failed={failed} ({time.perf_counter() - t0:.1f}s)"
+        )
         gc.collect()
     summary.results_path = store.consolidate()
     summary.seconds = time.perf_counter() - t_start
@@ -322,7 +397,12 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
     if ok.empty:
         return ok
     g = ok.groupby(["n", "k", "algo", "backend", "budget_kind", "budget"], dropna=False)
-    out = g.agg(seeds=("seed", "nunique"), test_mse=("test_mse", "median"),
-                rel_test_vs_L25=("rel_test_vs_lloyd25_ref", "median"), rel_train_vs_L25=("rel_train_vs_lloyd25_ref", "median"),
-                passes=("assign_passes", "median"), t_fit_s=("t_fit", "median")).reset_index()
+    out = g.agg(
+        seeds=("seed", "nunique"),
+        test_mse=("test_mse", "median"),
+        rel_test_vs_L25=("rel_test_vs_lloyd25_ref", "median"),
+        rel_train_vs_L25=("rel_train_vs_lloyd25_ref", "median"),
+        passes=("assign_passes", "median"),
+        t_fit_s=("t_fit", "median"),
+    ).reset_index()
     return out

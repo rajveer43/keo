@@ -32,8 +32,20 @@ def adapter_status() -> list[AdapterStatus]:
         ("faiss_lloyd_cpu", "lloyd", "Faiss CPU Lloyd k-means", _safe(faiss_cpu.is_available, False), True),
         ("faiss_lloyd_gpu", "lloyd", "Faiss GPU Lloyd k-means", _safe(faiss_cpu.is_available, True), False),
         ("flash_kmeans", "lloyd", "Flash-KMeans (GPU Lloyd)", _safe(flash_kmeans.is_available), False),
-        ("official_emeans_cpu", "emeans", "faiss.contrib.e_means.NumpyEmeans (CPU)", _safe(faiss_official.emeans_available), True),
-        ("official_omeans", "omeans", "faiss-fork contrib.o_means.Omeans (CUDA)", _safe(faiss_official.omeans_available), False),
+        (
+            "official_emeans_cpu",
+            "emeans",
+            "faiss.contrib.e_means.NumpyEmeans (CPU)",
+            _safe(faiss_official.emeans_available),
+            True,
+        ),
+        (
+            "official_omeans",
+            "omeans",
+            "faiss-fork contrib.o_means.Omeans (CUDA)",
+            _safe(faiss_official.omeans_available),
+            False,
+        ),
     ]
     return [AdapterStatus(k, a, desc, ok, why, ver) for k, a, desc, (ok, why), ver in rows]
 

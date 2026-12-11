@@ -51,10 +51,13 @@ def test_gpu_adapter_not_fooled_by_faiss_cpu_stub():
         faiss_cpu.FaissLloyd(gpu=True).fit(blobs(), 8, Budget(iterations=1), seed=0)
 
 
-@pytest.mark.parametrize("fn,needle", [
-    (faiss_official.omeans_available, "o-means authors' fork"),
-    (flash_kmeans.is_available, "flash_kmeans"),
-])
+@pytest.mark.parametrize(
+    "fn,needle",
+    [
+        (faiss_official.omeans_available, "o-means authors' fork"),
+        (flash_kmeans.is_available, "flash_kmeans"),
+    ],
+)
 def test_unavailable_adapters_say_why(fn, needle):
     ok, why = fn()
     assert not ok and needle in why
@@ -73,9 +76,11 @@ def test_unavailable_adapters_raise_cleanly_and_are_flagged_unverified():
 
 # ------------------------------------------------------------------ isolation (A36)
 def test_parent_process_never_imports_faiss():
-    code = ("import sys, keo.algos.adapters.registry as r; r.adapter_status(); "
-            "from keo.algos import Lloyd, EMeans, OMeans; "
-            "import keo.runtime as rt; rt.hardware_descriptor(); print('faiss' in sys.modules)")
+    code = (
+        "import sys, keo.algos.adapters.registry as r; r.adapter_status(); "
+        "from keo.algos import Lloyd, EMeans, OMeans; "
+        "import keo.runtime as rt; rt.hardware_descriptor(); print('faiss' in sys.modules)"
+    )
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip().splitlines()[-1] == "False"
@@ -87,8 +92,15 @@ def test_worker_unknown_algo_and_failure_are_reported():
 
 
 # ------------------------------------------------------------------ official recipe == shipped code
-GRID = [(1_000_000, 16_384, 3.0, 100), (1_183_514, 4_096, 2.0, 100), (1_183_514, 32_768, 2.0, 100),
-        (50_000, 512, 3.0, 100), (200_000, 64, 1.5, 8), (10_000_000, 65_536, 2.5, 768), (30_000, 20, 5.0, 2)]
+GRID = [
+    (1_000_000, 16_384, 3.0, 100),
+    (1_183_514, 4_096, 2.0, 100),
+    (1_183_514, 32_768, 2.0, 100),
+    (50_000, 512, 3.0, 100),
+    (200_000, 64, 1.5, 8),
+    (10_000_000, 65_536, 2.5, 768),
+    (30_000, 20, 5.0, 2),
+]
 
 
 @needs_official_emeans
