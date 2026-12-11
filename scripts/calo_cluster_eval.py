@@ -12,10 +12,10 @@ Every figure is written as <name>.png (light), <name>_dark.png and <name>.csv (t
 results/bench_<dataset>/cluster_eval/. Seed 0 is used for every picture of one partition; the three seeds for cost numbers.
 Usage: uv run python scripts/calo_cluster_eval.py {capture,analyze,ablation} {photons,pions}
 """
+
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 import textwrap
@@ -53,10 +53,16 @@ SEED = 0
 LLOYD_ITERS = [1, 2, 3, 5, 10, 25]
 EPOCHS = [1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.8]
 PARTICLES = {
-    "photons": dict(dataset="calo1photons368", xml="binning_dataset_1_photons.xml",
-                    xml_sha="30786d54defff3d45dada4f4ecb2a4600a1622b3ca2004d40dae01774589a92f"),
-    "pions": dict(dataset="calo1pions533", xml="binning_dataset_1_pions.xml",
-                  xml_sha="3f3c618ff2a6d2a9242d836e7b75d5a8121da71e6b5138eaa206750552f95f44"),
+    "photons": dict(
+        dataset="calo1photons368",
+        xml="binning_dataset_1_photons.xml",
+        xml_sha="30786d54defff3d45dada4f4ecb2a4600a1622b3ca2004d40dae01774589a92f",
+    ),
+    "pions": dict(
+        dataset="calo1pions533",
+        xml="binning_dataset_1_pions.xml",
+        xml_sha="3f3c618ff2a6d2a9242d836e7b75d5a8121da71e6b5138eaa206750552f95f44",
+    ),
 }
 ALGOS = ("lloyd", "emeans", "omeans")
 TWO = {"lloyd": 2, "emeans": 2.0, "omeans": 2.0}  # "two passes" in each method's own budget unit
@@ -133,21 +139,25 @@ class Ctx:
 
 # ======================================================================================================= capture
 def capture(ctx: Ctx) -> None:
-    prep, X, test = ctx.prep, ctx.prep.train, ctx.prep.test
+    X, test = ctx.prep.train, ctx.prep.test
     rows = ctx.rows()
     rows = rows[(rows.backend == "reference") & (rows.seed == SEED)]
     snaps, repro, worst = {}, [], 0.0
     for k in ctx.ks:
         C0 = random_row_init(X, k, SEED)[0]
         t0 = time.time()
-        res = Lloyd().fit(X, k, Budget(iterations=max(LLOYD_ITERS)), seed=SEED, init_centroids=C0, checkpoints=LLOYD_ITERS)
+        res = Lloyd().fit(
+            X, k, Budget(iterations=max(LLOYD_ITERS)), seed=SEED, init_centroids=C0, checkpoints=LLOYD_ITERS
+        )
         for i in LLOYD_ITERS:
             snaps[f"k{k}__lloyd_{i}"] = res.diagnostics["snapshots"][i][0]
         for e in EPOCHS:
-            snaps[f"k{k}__emeans_{e:g}"] = EMeans(recipe="official").fit(
-                X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
-            snaps[f"k{k}__omeans_{e:g}"] = OMeans(**ctx.omeans_params(k)).fit(
-                X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            snaps[f"k{k}__emeans_{e:g}"] = (
+                EMeans(recipe="official").fit(X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            )
+            snaps[f"k{k}__omeans_{e:g}"] = (
+                OMeans(**ctx.omeans_params(k)).fit(X, k, Budget(epochs=e), seed=SEED, init_centroids=C0).centroids
+            )
         for algo in ALGOS:
             for b in budgets(algo):
                 m = mse(test, snaps[f"k{k}__{skey(algo, b)}"])
@@ -155,12 +165,17 @@ def capture(ctx: Ctx) -> None:
                 stored = float(st.test_mse.iloc[0])
                 rel = abs(m - stored) / stored
                 worst = max(worst, rel)
-                repro.append(dict(k=k, algo=algo, budget=float(b), test_mse=m, stored=stored, rel_diff=rel, exact=m == stored))
+                repro.append(
+                    dict(k=k, algo=algo, budget=float(b), test_mse=m, stored=stored, rel_diff=rel, exact=m == stored)
+                )
         print(f"k={k} done in {time.time() - t0:.0f}s; worst rel diff so far {worst:.2e}", flush=True)
     np.savez_compressed(ctx.out / "centroids_seed0.npz", **snaps)
-    (ctx.out / "repro.json").write_text(json.dumps({"max_rel_diff": worst, "all_exact": all(r["exact"] for r in repro),
-                                                    "rows": repro}, indent=1))
-    print(f"max relative difference vs stored rows: {worst:.2e}; exact for all {len(repro)}: {all(r['exact'] for r in repro)}")
+    (ctx.out / "repro.json").write_text(
+        json.dumps({"max_rel_diff": worst, "all_exact": all(r["exact"] for r in repro), "rows": repro}, indent=1)
+    )
+    print(
+        f"max relative difference vs stored rows: {worst:.2e}; exact for all {len(repro)}: {all(r['exact'] for r in repro)}"
+    )
 
 
 # ======================================================================================================= helpers
@@ -168,15 +183,24 @@ def save(ctx: Ctx, name: str, make, table: pd.DataFrame) -> None:
     """make(theme) -> figure. Writes <name>.png, <name>_dark.png and <name>.csv."""
     for tn in ("light", "dark"):
         fig = make(THEMES[tn])
-        fig.savefig(ctx.out / (f"{name}.png" if tn == "light" else f"{name}_dark.png"), dpi=140, facecolor=fig.get_facecolor())
+        fig.savefig(
+            ctx.out / (f"{name}.png" if tn == "light" else f"{name}_dark.png"), dpi=140, facecolor=fig.get_facecolor()
+        )
         plt.close(fig)
     table.to_csv(ctx.out / f"{name}.csv", index=False)
     print(f"  {name}: {len(table)} rows", flush=True)
 
 
 def canvas(th, nrows, ncols, title, sub, foot, panel=(4.4, 3.2), sharey=False):
-    plt.rcParams.update({"font.family": _font(), "text.color": th.ink, "axes.labelcolor": th.ink2,
-                         "xtick.color": th.muted, "ytick.color": th.muted})
+    plt.rcParams.update(
+        {
+            "font.family": _font(),
+            "text.color": th.ink,
+            "axes.labelcolor": th.ink2,
+            "xtick.color": th.muted,
+            "ytick.color": th.muted,
+        }
+    )
     W = panel[0] * ncols + 1.0
     t = "\n".join(textwrap.wrap(title, int(W * 5.6)))
     s = "\n".join(textwrap.wrap(sub, int(W * 10.5)))
@@ -187,7 +211,9 @@ def canvas(th, nrows, ncols, title, sub, foot, panel=(4.4, 3.2), sharey=False):
     fig, axes = plt.subplots(nrows, ncols, figsize=(W, H), squeeze=False, facecolor=th.surface, sharey=sharey)
     fig.subplots_adjust(left=0.8 / W, right=1 - 0.25 / W, top=1 - top / H, bottom=bot / H, wspace=0.28, hspace=0.5)
     fig.text(0.8 / W, 1 - 0.25 / H, t, fontsize=13.5, fontweight="bold", color=th.ink, va="top", linespacing=1.25)
-    fig.text(0.8 / W, 1 - (0.3 + 0.27 * (t.count("\n") + 1)) / H, s, fontsize=9, color=th.ink2, va="top", linespacing=1.35)
+    fig.text(
+        0.8 / W, 1 - (0.3 + 0.27 * (t.count("\n") + 1)) / H, s, fontsize=9, color=th.ink2, va="top", linespacing=1.35
+    )
     fig.text(0.8 / W, 0.12 / H, f, fontsize=7.6, color=th.muted, va="bottom", linespacing=1.4)
     for ax in axes.ravel():
         _style(ax, th)
@@ -196,8 +222,15 @@ def canvas(th, nrows, ncols, title, sub, foot, panel=(4.4, 3.2), sharey=False):
 
 def legend(fig, th, items, y=None):
     hs = [Line2D([], [], color=c, lw=2, marker=m, markersize=6, markeredgecolor=th.surface) for _, c, m in items]
-    leg = fig.legend(hs, [n for n, _, _ in items], loc="upper right", ncol=len(items), frameon=False, fontsize=8.5,
-                     bbox_to_anchor=(0.985, 0.995 if y is None else y))
+    leg = fig.legend(
+        hs,
+        [n for n, _, _ in items],
+        loc="upper right",
+        ncol=len(items),
+        frameon=False,
+        fontsize=8.5,
+        bbox_to_anchor=(0.985, 0.995 if y is None else y),
+    )
     for t in leg.get_texts():
         t.set_color(th.ink2)
 
@@ -205,8 +238,8 @@ def legend(fig, th, items, y=None):
 def sample_sqdist(X: np.ndarray, C: np.ndarray, lab: np.ndarray) -> np.ndarray:
     out = np.empty(X.shape[0])
     for s in range(0, X.shape[0], 65536):
-        d = X[s:s + 65536].astype(np.float64) - C[lab[s:s + 65536]].astype(np.float64)
-        out[s:s + 65536] = (d * d).sum(1)
+        d = X[s : s + 65536].astype(np.float64) - C[lab[s : s + 65536]].astype(np.float64)
+        out[s : s + 65536] = (d * d).sum(1)
     return out
 
 
@@ -236,10 +269,20 @@ def cost_table(ctx: Ctx) -> pd.DataFrame:
             y = s.rel_test_vs_lloyd25_ref.to_numpy(float)
             p = crossing(s.budget.to_numpy(float), y)
             q = crossing(s.scans.to_numpy(float), y)
-            out.append(dict(k=int(k), algo=algo, backend=backend, seed=int(seed),
-                            passes=np.nan if p is None else p[0], scans=np.nan if q is None else q[0],
-                            censored=bool(p[1]) if p else False, crossed=p is not None,
-                            min_budget=float(s.budget.min()), best_rel=float(np.nanmin(y))))
+            out.append(
+                dict(
+                    k=int(k),
+                    algo=algo,
+                    backend=backend,
+                    seed=int(seed),
+                    passes=np.nan if p is None else p[0],
+                    scans=np.nan if q is None else q[0],
+                    censored=bool(p[1]) if p else False,
+                    crossed=p is not None,
+                    min_budget=float(s.budget.min()),
+                    best_rel=float(np.nanmin(y)),
+                )
+            )
     return pd.DataFrame(out)
 
 
@@ -247,11 +290,26 @@ def summarize_cost(ct: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for (k, algo, backend), g in ct.groupby(["k", "algo", "backend"]):
         c = g[g.crossed]
-        rows.append(dict(k=k, algo=algo, backend=backend, seeds=len(g), seeds_crossed=len(c), seeds_censored=int(c.censored.sum()),
-                         passes_median=c.passes.median(), passes_min=c.passes.min(), passes_max=c.passes.max(),
-                         scans_median=c.scans.median(), scans_min=c.scans.min(), scans_max=c.scans.max(),
-                         per_seed_passes=";".join(f"{r.seed}:{r.passes:.3f}{'*' if r.censored else ''}" if r.crossed else f"{r.seed}:none"
-                                                  for r in g.itertuples())))
+        rows.append(
+            dict(
+                k=k,
+                algo=algo,
+                backend=backend,
+                seeds=len(g),
+                seeds_crossed=len(c),
+                seeds_censored=int(c.censored.sum()),
+                passes_median=c.passes.median(),
+                passes_min=c.passes.min(),
+                passes_max=c.passes.max(),
+                scans_median=c.scans.median(),
+                scans_min=c.scans.min(),
+                scans_max=c.scans.max(),
+                per_seed_passes=";".join(
+                    f"{r.seed}:{r.passes:.3f}{'*' if r.censored else ''}" if r.crossed else f"{r.seed}:none"
+                    for r in g.itertuples()
+                ),
+            )
+        )
     return pd.DataFrame(rows)
 
 
@@ -262,7 +320,6 @@ def matched_budget(ct: pd.DataFrame, k: int, algo: str) -> float:
         return EPOCHS[-1]
     med = float(g.passes.median())
     return next((e for e in EPOCHS if e >= med - 1e-9), EPOCHS[-1])
-
 
 
 # ======================================================================================================= group B
@@ -290,20 +347,33 @@ def fig_b1(ctx: Ctx, A: Assignments) -> dict:
     t = pd.DataFrame(recs)
 
     def make(th):
-        fig, ax = canvas(th, 2, len(ctx.ks), "How similar are the cheap partitions to k-means after 25 passes?",
-                         "Each point compares the test-set cluster assignments of a method at a given budget with those of k-means "
-                         "(Lloyd) after 25 passes, same data and same start. Top: adjusted Rand index (1 = identical). "
-                         "Bottom: share of test showers that sit in the Hungarian-matched cluster.",
-                         f"{ctx.dataset}, seed 0, test set ({len(ctx.prep.test):,} showers). Cluster numbers differ between runs, so clusters are "
-                         "matched one-to-one by maximum overlap. Lloyd's own earlier passes are shown for scale. At high k each cluster holds "
-                         "only a few test showers, so these numbers are noisy.", panel=(4.2, 2.9))
+        fig, ax = canvas(
+            th,
+            2,
+            len(ctx.ks),
+            "How similar are the cheap partitions to k-means after 25 passes?",
+            "Each point compares the test-set cluster assignments of a method at a given budget with those of k-means "
+            "(Lloyd) after 25 passes, same data and same start. Top: adjusted Rand index (1 = identical). "
+            "Bottom: share of test showers that sit in the Hungarian-matched cluster.",
+            f"{ctx.dataset}, seed 0, test set ({len(ctx.prep.test):,} showers). Cluster numbers differ between runs, so clusters are "
+            "matched one-to-one by maximum overlap. Lloyd's own earlier passes are shown for scale. At high k each cluster holds "
+            "only a few test showers, so these numbers are noisy.",
+            panel=(4.2, 2.9),
+        )
         for j, k in enumerate(ctx.ks):
             for i, col in enumerate(("ari", "matched_fraction")):
                 a = ax[i, j]
                 for algo in ALGOS:
                     d = t[(t.k == k) & (t.algo == algo)].sort_values("budget")
-                    a.plot(d.budget, d[col], color=th.series[algo], marker=MARKER[algo], lw=1.8, ms=5,
-                           markeredgecolor=th.surface)
+                    a.plot(
+                        d.budget,
+                        d[col],
+                        color=th.series[algo],
+                        marker=MARKER[algo],
+                        lw=1.8,
+                        ms=5,
+                        markeredgecolor=th.surface,
+                    )
                 a.set_xscale("log")
                 a.set_xticks([1, 2, 5, 10, 25])
                 a.set_xticklabels(["1", "2", "5", "10", "25"])
@@ -329,17 +399,26 @@ def fig_b2(ctx: Ctx) -> dict:
             Cm = torch.from_numpy(ctx.C(k, skey(algo, TWO[algo])))
             d = torch.cdist(L.double(), Cm.double()).min(1).values.numpy()
             recs += [dict(k=k, method=f"{algo}@2", centroid=i, distance=float(v)) for i, v in enumerate(d)]
-            summ.append(dict(k=k, method=f"{algo}@2", median=float(np.median(d)), p90=float(np.quantile(d, 0.9)), spacing=spacing))
+            summ.append(
+                dict(
+                    k=k, method=f"{algo}@2", median=float(np.median(d)), p90=float(np.quantile(d, 0.9)), spacing=spacing
+                )
+            )
     t = pd.DataFrame(recs)
     S = pd.DataFrame(summ)
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "How far is each k-means centroid from the nearest centroid of a cheap method?",
-                         "For every centroid of k-means after 25 passes, the distance (in standardised log-energy units) to the closest "
-                         "centroid of each method after 2 passes. The dashed line is the typical gap between neighbouring k-means "
-                         "centroids: a bar well to its left means the cheap method found a centroid in nearly the same place.",
-                         f"{ctx.dataset}, seed 0. Methods are all started from the same initial centroids. Median and 90th percentile in the CSV.",
-                         panel=(4.2, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "How far is each k-means centroid from the nearest centroid of a cheap method?",
+            "For every centroid of k-means after 25 passes, the distance (in standardised log-energy units) to the closest "
+            "centroid of each method after 2 passes. The dashed line is the typical gap between neighbouring k-means "
+            "centroids: a bar well to its left means the cheap method found a centroid in nearly the same place.",
+            f"{ctx.dataset}, seed 0. Methods are all started from the same initial centroids. Median and 90th percentile in the CSV.",
+            panel=(4.2, 3.0),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             hi = float(t[t.k == k].distance.quantile(0.995))
@@ -365,9 +444,19 @@ def fig_b3(ctx: Ctx, A: Assignments) -> dict:
         for algo in ALGOS:
             for b in budgets(algo):
                 sz = np.bincount(A.tr[(k, skey(algo, b))], minlength=k)
-                counts.append(dict(k=k, algo=algo, budget=float(b), empty=int((sz == 0).sum()), singleton=int((sz == 1).sum()),
-                                   dead_lt10=int((sz < 10).sum()), largest=int(sz.max()), median=float(np.median(sz)),
-                                   largest_over_mean=float(sz.max() / (sz.sum() / k))))
+                counts.append(
+                    dict(
+                        k=k,
+                        algo=algo,
+                        budget=float(b),
+                        empty=int((sz == 0).sum()),
+                        singleton=int((sz == 1).sum()),
+                        dead_lt10=int((sz < 10).sum()),
+                        largest=int(sz.max()),
+                        median=float(np.median(sz)),
+                        largest_over_mean=float(sz.max() / (sz.sum() / k)),
+                    )
+                )
                 if b == TWO[algo] or (algo == "lloyd" and b == 25):
                     for r, v in enumerate(np.sort(sz)[::-1]):
                         recs.append(dict(k=k, method=skey(algo, b), rank=r, size=int(v)))
@@ -375,12 +464,17 @@ def fig_b3(ctx: Ctx, A: Assignments) -> dict:
     cn.to_csv(ctx.out / "b3_cluster_counts.csv", index=False)
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "Do the cheap methods leave clusters empty or lopsided?",
-                         "Cluster sizes on the training showers, largest first, for k-means after 25 passes and for each method after 2 passes. "
-                         "A curve that falls off a cliff on the right has many tiny or empty clusters.",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training showers. Empty clusters are drawn at 0.5 so they show on the log axis. "
-                         "Counts of empty, single-shower and under-10 clusters for every budget are in b3_cluster_counts.csv.",
-                         panel=(4.2, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "Do the cheap methods leave clusters empty or lopsided?",
+            "Cluster sizes on the training showers, largest first, for k-means after 25 passes and for each method after 2 passes. "
+            "A curve that falls off a cliff on the right has many tiny or empty clusters.",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.train):,} training showers. Empty clusters are drawn at 0.5 so they show on the log axis. "
+            "Counts of empty, single-shower and under-10 clusters for every budget are in b3_cluster_counts.csv.",
+            panel=(4.2, 3.0),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             for algo in ALGOS:
@@ -391,8 +485,15 @@ def fig_b3(ctx: Ctx, A: Assignments) -> dict:
             a.set_title(f"k = {k:,}", fontsize=10, color=th.ink)
             a.set_xlabel("cluster, largest first")
             a.set_ylabel("showers in cluster" if j == 0 else "")
-        legend(fig, th, [("k-means, 25 passes", th.series["lloyd"], "o"), ("e-means, 2 passes", th.series["emeans"], "s"),
-                         ("o-means, 2 passes", th.series["omeans"], "^")])
+        legend(
+            fig,
+            th,
+            [
+                ("k-means, 25 passes", th.series["lloyd"], "o"),
+                ("e-means, 2 passes", th.series["emeans"], "s"),
+                ("o-means, 2 passes", th.series["omeans"], "^"),
+            ],
+        )
         return fig
 
     save(ctx, "b3_cluster_sizes", make, t)
@@ -414,11 +515,17 @@ def fig_b4(ctx: Ctx, A: Assignments) -> dict:
     t = pd.DataFrame(recs)
 
     def make(th):
-        fig, ax = canvas(th, len(ctx.ks), 3, "Is the error spread evenly over the clusters?",
-                         "One dot per non-empty cluster: how many training showers it holds (across) and the mean squared distance of those "
-                         "showers from the centroid (up). A method that keeps a few big, loose clusters shows dots at the top right.",
-                         f"{ctx.dataset}, seed 0, training showers. Columns: k-means after 25 passes, e-means and o-means after 2 passes. "
-                         "Both axes logarithmic.", panel=(3.7, 2.7))
+        fig, ax = canvas(
+            th,
+            len(ctx.ks),
+            3,
+            "Is the error spread evenly over the clusters?",
+            "One dot per non-empty cluster: how many training showers it holds (across) and the mean squared distance of those "
+            "showers from the centroid (up). A method that keeps a few big, loose clusters shows dots at the top right.",
+            f"{ctx.dataset}, seed 0, training showers. Columns: k-means after 25 passes, e-means and o-means after 2 passes. "
+            "Both axes logarithmic.",
+            panel=(3.7, 2.7),
+        )
         for i, k in enumerate(ctx.ks):
             for j, algo in enumerate(ALGOS):
                 key = "lloyd_25" if algo == "lloyd" else skey(algo, TWO[algo])
@@ -473,44 +580,82 @@ def fig_c1(ctx: Ctx, A: Assignments) -> dict:
             F = M[order] / sz[order, None]
             mats[(k, key)] = F
             for r, c in enumerate(order):
-                recs.append({"k": k, "method": key, "row": r, "cluster": int(c), "size": int(sz[c]), "mean_log2_energy": float(mean_le[c]),
-                             **{f"frac_{int(levels[i])}": float(F[r, i]) for i in range(nbin)}})
+                recs.append(
+                    {
+                        "k": k,
+                        "method": key,
+                        "row": r,
+                        "cluster": int(c),
+                        "size": int(sz[c]),
+                        "mean_log2_energy": float(mean_le[c]),
+                        **{f"frac_{int(levels[i])}": float(F[r, i]) for i in range(nbin)},
+                    }
+                )
     t, n = pd.DataFrame(recs), pd.DataFrame(nmi)
     n.to_csv(ctx.out / "c1_nmi.csv", index=False)
 
     def make(th):
-        fig, ax = canvas(th, len(ctx.ks), 2, "Which incident energies does each cluster contain?",
-                         "One row per cluster, sorted from low to high average energy; one column per incident energy (256 MeV to 4 TeV); "
-                         "colour = share of that cluster's training showers at that energy. A bright diagonal band means clusters are "
-                         "mostly one energy; a smear means a cluster mixes energies.",
-                         f"{ctx.dataset}, seed 0, training showers. Incident energy is a physical covariate recorded with each shower, not a "
-                         "ground-truth label, and the clustering never saw it. Left: k-means after 25 passes; right: e-means after 2 passes.",
-                         panel=(4.4, 3.1))
+        fig, ax = canvas(
+            th,
+            len(ctx.ks),
+            2,
+            "Which incident energies does each cluster contain?",
+            "One row per cluster, sorted from low to high average energy; one column per incident energy (256 MeV to 4 TeV); "
+            "colour = share of that cluster's training showers at that energy. A bright diagonal band means clusters are "
+            "mostly one energy; a smear means a cluster mixes energies.",
+            f"{ctx.dataset}, seed 0, training showers. Incident energy is a physical covariate recorded with each shower, not a "
+            "ground-truth label, and the clustering never saw it. Left: k-means after 25 passes; right: e-means after 2 passes.",
+            panel=(4.4, 3.1),
+        )
         for i, k in enumerate(ctx.ks):
             for j, key in enumerate(("lloyd_25", "emeans_2")):
                 a = ax[i, j]
                 a.grid(False)
-                a.imshow(mats[(k, key)], aspect="auto", cmap="viridis" if th.name == "light" else "magma", vmin=0, vmax=1,
-                         interpolation="nearest")
+                a.imshow(
+                    mats[(k, key)],
+                    aspect="auto",
+                    cmap="viridis" if th.name == "light" else "magma",
+                    vmin=0,
+                    vmax=1,
+                    interpolation="nearest",
+                )
                 a.set_xticks([0, nbin // 2, nbin - 1])
-                a.set_xticklabels([energy_label(levels[0]), energy_label(levels[nbin // 2]), energy_label(levels[-1])], fontsize=7.5)
-                a.set_title(f"{'k-means, 25 passes' if j == 0 else 'e-means, 2 passes'}, k = {k:,}", fontsize=9.5, color=th.ink)
+                a.set_xticklabels(
+                    [energy_label(levels[0]), energy_label(levels[nbin // 2]), energy_label(levels[-1])], fontsize=7.5
+                )
+                a.set_title(
+                    f"{'k-means, 25 passes' if j == 0 else 'e-means, 2 passes'}, k = {k:,}", fontsize=9.5, color=th.ink
+                )
                 a.set_ylabel("clusters (low to high energy)" if j == 0 else "")
         return fig
 
     save(ctx, "c1_energy_composition", make, t)
 
     def make2(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "How much do the clusters line up with incident energy?",
-                         "Normalised mutual information (0 = unrelated, 1 = the clusters determine the energy bin) between each training "
-                         "shower's cluster and its incident-energy bin, by budget.",
-                         f"{ctx.dataset}, seed 0. Incident energy is a covariate, not a ground truth: a high value is not evidence of a "
-                         "better clustering. The point is whether the cheap methods land in the same place as k-means.", panel=(4.2, 2.9))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "How much do the clusters line up with incident energy?",
+            "Normalised mutual information (0 = unrelated, 1 = the clusters determine the energy bin) between each training "
+            "shower's cluster and its incident-energy bin, by budget.",
+            f"{ctx.dataset}, seed 0. Incident energy is a covariate, not a ground truth: a high value is not evidence of a "
+            "better clustering. The point is whether the cheap methods land in the same place as k-means.",
+            panel=(4.2, 2.9),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             for algo in ALGOS:
                 d = n[(n.k == k) & (n.algo == algo)].sort_values("budget")
-                a.plot(d.budget, d.nmi, color=th.series[algo], marker=MARKER[algo], lw=1.8, ms=5, markeredgecolor=th.surface)
+                a.plot(
+                    d.budget,
+                    d.nmi,
+                    color=th.series[algo],
+                    marker=MARKER[algo],
+                    lw=1.8,
+                    ms=5,
+                    markeredgecolor=th.surface,
+                )
             a.set_xscale("log")
             a.set_xticks([1, 2, 5, 10, 25])
             a.set_xticklabels(["1", "2", "5", "10", "25"])
@@ -536,25 +681,51 @@ def fig_c2(ctx: Ctx, A: Assignments, ct: pd.DataFrame) -> dict:
             key = skey(algo, b)
             e = np.bincount(tei, weights=sample_sqdist(X, ctx.C(k, key), A.te[(k, key)])) / np.bincount(tei)
             for i in range(len(levels)):
-                recs.append(dict(k=k, algo=algo, matched_budget=b, incident_energy=float(levels[i]), test_showers=int((tei == i).sum()),
-                                 mse_lloyd25=float(base[i]), mse_method=float(e[i]), gap_pct=float(100 * (e[i] / base[i] - 1))))
+                recs.append(
+                    dict(
+                        k=k,
+                        algo=algo,
+                        matched_budget=b,
+                        incident_energy=float(levels[i]),
+                        test_showers=int((tei == i).sum()),
+                        mse_lloyd25=float(base[i]),
+                        mse_method=float(e[i]),
+                        gap_pct=float(100 * (e[i] / base[i] - 1)),
+                    )
+                )
     t = pd.DataFrame(recs)
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "Is the match to k-means the same at every incident energy?",
-                         "Test error of each method, at the smallest measured budget that matches k-means overall, relative to k-means "
-                         "after 25 passes on the same showers, one point per incident energy. Below 0 = the method is better at that energy.",
-                         f"{ctx.dataset}, seed 0, test showers split by incident energy (about 5,000 per energy below 262 GeV; fewer above, "
-                         "about 500 at 4 TeV, so the right-hand points are noisier). The budget used is in the CSV.", panel=(4.2, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "Is the match to k-means the same at every incident energy?",
+            "Test error of each method, at the smallest measured budget that matches k-means overall, relative to k-means "
+            "after 25 passes on the same showers, one point per incident energy. Below 0 = the method is better at that energy.",
+            f"{ctx.dataset}, seed 0, test showers split by incident energy (about 5,000 per energy below 262 GeV; fewer above, "
+            "about 500 at 4 TeV, so the right-hand points are noisier). The budget used is in the CSV.",
+            panel=(4.2, 3.0),
+        )
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
             for algo in ("emeans", "omeans"):
                 d = t[(t.k == k) & (t.algo == algo)]
-                a.plot(range(len(d)), d.gap_pct, color=th.series[algo], marker=MARKER[algo], lw=1.6, ms=5, markeredgecolor=th.surface,
-                       label=f"{NAME[algo]}, {d.matched_budget.iloc[0]:g} {'pass' if d.matched_budget.iloc[0] == 1 else 'passes'}")
+                a.plot(
+                    range(len(d)),
+                    d.gap_pct,
+                    color=th.series[algo],
+                    marker=MARKER[algo],
+                    lw=1.6,
+                    ms=5,
+                    markeredgecolor=th.surface,
+                    label=f"{NAME[algo]}, {d.matched_budget.iloc[0]:g} {'pass' if d.matched_budget.iloc[0] == 1 else 'passes'}",
+                )
             a.axhline(0, color=th.muted, lw=1)
             a.set_xticks([0, len(levels) // 2, len(levels) - 1])
-            a.set_xticklabels([energy_label(levels[0]), energy_label(levels[len(levels) // 2]), energy_label(levels[-1])], fontsize=8)
+            a.set_xticklabels(
+                [energy_label(levels[0]), energy_label(levels[len(levels) // 2]), energy_label(levels[-1])], fontsize=8
+            )
             a.set_ylabel("gap to k-means (%)" if j == 0 else "")
             a.set_title(f"k = {k:,}", fontsize=10, color=th.ink)
             a.legend(frameon=False, fontsize=7.5, labelcolor=th.ink2)
@@ -604,32 +775,59 @@ def fig_c3_c4(ctx: Ctx, A: Assignments, k: int) -> dict:
         for m, key, idx in (("lloyd_25", "lloyd_25", p["lloyd"]), ("emeans_2", "emeans_2", p["emeans"])):
             mev = ctx.to_mev(ctx.C(k, key)[idx])
             for L in layers:
-                recs.append(dict(k=k, pick=i, method=m, centroid=int(idx), members_lloyd_cluster=p["members"],
-                                 mean_log2_incident_energy=p["mean_log2_energy"], layer=L["id"],
-                                 layer_energy_mev=float(mev[L["start"]:L["start"] + L["n"]].sum())))
+                recs.append(
+                    dict(
+                        k=k,
+                        pick=i,
+                        method=m,
+                        centroid=int(idx),
+                        members_lloyd_cluster=p["members"],
+                        mean_log2_incident_energy=p["mean_log2_energy"],
+                        layer=L["id"],
+                        layer_energy_mev=float(mev[L["start"] : L["start"] + L["n"]].sum()),
+                    )
+                )
     t = pd.DataFrame(recs)
 
     def make(th):
-        fig, ax = canvas(th, 2, 3, f"Do the cheap centroids have the same shower shape as k-means centroids? (k = {k:,})",
-                         "Energy per detector layer of six k-means centroids (low to high incident energy, left to right, top row then bottom row) "
-                         "and of the nearest e-means centroid after 2 passes.",
-                         f"{ctx.dataset}, seed 0. Centroids are mapped back to MeV by undoing the z-score and then log1p; because that inverts "
-                         "an average of logs, it is a geometric-style centre, not the mean MeV of the showers. Layers come from the "
-                         "CaloChallenge binning file (SHA-256 pinned). Log vertical axis; values below 0.001 MeV are drawn at 0.001.", panel=(3.6, 2.8))
+        fig, ax = canvas(
+            th,
+            2,
+            3,
+            f"Do the cheap centroids have the same shower shape as k-means centroids? (k = {k:,})",
+            "Energy per detector layer of six k-means centroids (low to high incident energy, left to right, top row then bottom row) "
+            "and of the nearest e-means centroid after 2 passes.",
+            f"{ctx.dataset}, seed 0. Centroids are mapped back to MeV by undoing the z-score and then log1p; because that inverts "
+            "an average of logs, it is a geometric-style centre, not the mean MeV of the showers. Layers come from the "
+            "CaloChallenge binning file (SHA-256 pinned). Log vertical axis; values below 0.001 MeV are drawn at 0.001.",
+            panel=(3.6, 2.8),
+        )
         ids = [L["id"] for L in layers]
         for i in range(6):
             a = ax[i // 3, i % 3]
             for m, algo, ls in (("lloyd_25", "lloyd", "-"), ("emeans_2", "emeans", "--")):
                 d = t[(t.pick == i) & (t.method == m)].sort_values("layer")
-                a.plot(range(len(ids)), np.maximum(d.layer_energy_mev, 1e-3), color=th.series[algo], marker=MARKER[algo], ls=ls, lw=1.6,
-                       ms=5, markeredgecolor=th.surface)
+                a.plot(
+                    range(len(ids)),
+                    np.maximum(d.layer_energy_mev, 1e-3),
+                    color=th.series[algo],
+                    marker=MARKER[algo],
+                    ls=ls,
+                    lw=1.6,
+                    ms=5,
+                    markeredgecolor=th.surface,
+                )
             a.set_yscale("log")
             a.set_xticks(range(len(ids)))
             a.set_xticklabels([str(x) for x in ids], fontsize=8)
-            a.set_title(f"centroid {i + 1}: mean log2 energy {picks[i]['mean_log2_energy']:.1f}", fontsize=9, color=th.ink)
+            a.set_title(
+                f"centroid {i + 1}: mean log2 energy {picks[i]['mean_log2_energy']:.1f}", fontsize=9, color=th.ink
+            )
             a.set_xlabel("detector layer" if i >= 3 else "")
             a.set_ylabel("MeV in layer" if i % 3 == 0 else "")
-        legend(fig, th, [("k-means, 25 passes", th.series["lloyd"], "o"), ("e-means, 2 passes", th.series["emeans"], "s")])
+        legend(
+            fig, th, [("k-means, 25 passes", th.series["lloyd"], "o"), ("e-means, 2 passes", th.series["emeans"], "s")]
+        )
         return fig
 
     save(ctx, f"c3_layer_profiles_k{k}", make, t)
@@ -643,7 +841,9 @@ def fig_c3_c4(ctx: Ctx, A: Assignments, k: int) -> dict:
             mev = ctx.to_mev(ctx.C(k, key)[idx])
             row = []
             for L in layers:
-                im = np.log10(1.0 + mev[L["start"]:L["start"] + L["n"]]).reshape(L["na"], L["nr"])  # alpha-major, checked on the data
+                im = np.log10(1.0 + mev[L["start"] : L["start"] + L["n"]]).reshape(
+                    L["na"], L["nr"]
+                )  # alpha-major, checked on the data
                 row.append(im)
                 vmax = max(vmax, float(im.max()))
             imgs.append((i, key, row))
@@ -652,27 +852,52 @@ def fig_c3_c4(ctx: Ctx, A: Assignments, k: int) -> dict:
         for L, im in zip(layers, row):
             for a_ in range(im.shape[0]):
                 for r_ in range(im.shape[1]):
-                    rec2.append(dict(k=k, pick=i, method=key, layer=L["id"], alpha_bin=a_, r_bin=r_, log10_1p_mev=float(im[a_, r_])))
+                    rec2.append(
+                        dict(
+                            k=k,
+                            pick=i,
+                            method=key,
+                            layer=L["id"],
+                            alpha_bin=a_,
+                            r_bin=r_,
+                            log10_1p_mev=float(im[a_, r_]),
+                        )
+                    )
     t2 = pd.DataFrame(rec2)
 
     def make2(th):
-        fig, ax = canvas(th, len(imgs), len(layers), f"What do two centroids look like on the detector? (k = {k:,})",
-                         "Voxel energy of the centroid in each populated layer: radial bin across, angular bin up. Rows: a low-energy and a "
-                         "high-energy k-means centroid, each with its nearest e-means centroid after 2 passes. One shared colour scale.",
-                         f"{ctx.dataset}, seed 0. Colour = log10(1 + MeV) after mapping the centroid back to MeV (geometric-style centre). "
-                         "Layers with one angular bin are a single row. Voxel order within a layer is angle-major, as measured on the data.",
-                         panel=(2.5, 1.9))
+        fig, ax = canvas(
+            th,
+            len(imgs),
+            len(layers),
+            f"What do two centroids look like on the detector? (k = {k:,})",
+            "Voxel energy of the centroid in each populated layer: radial bin across, angular bin up. Rows: a low-energy and a "
+            "high-energy k-means centroid, each with its nearest e-means centroid after 2 passes. One shared colour scale.",
+            f"{ctx.dataset}, seed 0. Colour = log10(1 + MeV) after mapping the centroid back to MeV (geometric-style centre). "
+            "Layers with one angular bin are a single row. Voxel order within a layer is angle-major, as measured on the data.",
+            panel=(2.5, 1.9),
+        )
         for r, (i, key, row) in enumerate(imgs):
             for c, (L, im) in enumerate(zip(layers, row)):
                 a = ax[r, c]
                 a.grid(False)
-                h = a.imshow(im, aspect="auto", cmap="viridis" if th.name == "light" else "magma", vmin=0, vmax=vmax, origin="lower")
+                a.imshow(
+                    im,
+                    aspect="auto",
+                    cmap="viridis" if th.name == "light" else "magma",
+                    vmin=0,
+                    vmax=vmax,
+                    origin="lower",
+                )
                 a.set_xticks([])
                 a.set_yticks([])
                 if r == 0:
                     a.set_title(f"layer {L['id']}", fontsize=8.5, color=th.ink)
                 if c == 0:
-                    a.set_ylabel(f"{'low' if i == 0 else 'high'} E\n{'k-means' if key.startswith('lloyd') else 'e-means'}", fontsize=8)
+                    a.set_ylabel(
+                        f"{'low' if i == 0 else 'high'} E\n{'k-means' if key.startswith('lloyd') else 'e-means'}",
+                        fontsize=8,
+                    )
         return fig
 
     save(ctx, f"c4_detector_images_k{k}", make2, t2)
@@ -689,26 +914,48 @@ def fig_c5(ctx: Ctx, k: int) -> dict:
     idx = np.sort(rng.choice(ctx.prep.test.shape[0], size=20000, replace=False))
     P = (ctx.prep.test[idx].astype(np.float64) - mu) @ V2
     le = np.log2(ctx.prep.test_energy[idx].astype(np.float64))
-    sets = [("lloyd_1", "lloyd"), ("lloyd_2", "lloyd"), ("lloyd_25", "lloyd"), ("emeans_1", "emeans"), ("emeans_2", "emeans"),
-            ("omeans_1", "omeans"), ("omeans_2", "omeans")]
+    sets = [
+        ("lloyd_1", "lloyd"),
+        ("lloyd_2", "lloyd"),
+        ("lloyd_25", "lloyd"),
+        ("emeans_1", "emeans"),
+        ("emeans_2", "emeans"),
+        ("omeans_1", "omeans"),
+        ("omeans_2", "omeans"),
+    ]
     proj = {key: (ctx.C(k, key).astype(np.float64) - mu) @ V2 for key, _ in sets}
-    recs = [dict(kind="shower", set="test_sample", x=float(P[i, 0]), y=float(P[i, 1]), log2_energy=float(le[i])) for i in range(len(idx))]
+    recs = [
+        dict(kind="shower", set="test_sample", x=float(P[i, 0]), y=float(P[i, 1]), log2_energy=float(le[i]))
+        for i in range(len(idx))
+    ]
     for key, _ in sets:
         recs += [dict(kind="centroid", set=key, x=float(a), y=float(b), log2_energy=np.nan) for a, b in proj[key]]
     t = pd.DataFrame(recs)
 
     def make(th):
-        fig, ax = canvas(th, 2, 4, f"Where do the centroids sit among the showers? (k = {k:,})",
-                         f"20,000 test showers projected on the two leading principal components of the training showers "
-                         f"({100 * share:.1f}% of the spread), coloured by incident energy; dots are the centroids of each run at that budget.",
-                         f"{ctx.dataset}, seed 0. A picture of two directions out of {ctx.cfg.d}: it does not show that distances or "
-                         "neighbourhoods in the full space are preserved. Showers are coloured by energy, not by cluster.", panel=(3.0, 2.7))
+        fig, ax = canvas(
+            th,
+            2,
+            4,
+            f"Where do the centroids sit among the showers? (k = {k:,})",
+            f"20,000 test showers projected on the two leading principal components of the training showers "
+            f"({100 * share:.1f}% of the spread), coloured by incident energy; dots are the centroids of each run at that budget.",
+            f"{ctx.dataset}, seed 0. A picture of two directions out of {ctx.cfg.d}: it does not show that distances or "
+            "neighbourhoods in the full space are preserved. Showers are coloured by energy, not by cluster.",
+            panel=(3.0, 2.7),
+        )
         flat = ax.ravel()
         for a, (key, algo) in zip(flat, sets):
             sc = a.scatter(P[:, 0], P[:, 1], c=le, s=1.5, cmap="cividis", linewidths=0, alpha=0.6, rasterized=True)
-            a.scatter(proj[key][:, 0], proj[key][:, 1], s=7, color=th.series[algo], edgecolors=th.surface, linewidths=0.3)
+            a.scatter(
+                proj[key][:, 0], proj[key][:, 1], s=7, color=th.series[algo], edgecolors=th.surface, linewidths=0.3
+            )
             algoname = NAME[algo]
-            a.set_title(f"{algoname}, {'pass' if key.endswith('_1') else 'passes'} {key.split('_')[1]}", fontsize=9, color=th.ink)
+            a.set_title(
+                f"{algoname}, {'pass' if key.endswith('_1') else 'passes'} {key.split('_')[1]}",
+                fontsize=9,
+                color=th.ink,
+            )
             a.set_xticks([])
             a.set_yticks([])
         cb = fig.colorbar(sc, ax=flat[-1], fraction=0.6, pad=0.1)
@@ -728,7 +975,14 @@ def fig_c6(ctx: Ctx, ct_rows: pd.DataFrame) -> dict:
     for k in ctx.ks:
         prm = ctx.omeans_params(k)
         C = torch.from_numpy(ctx.C(k, "omeans_2"))
-        idx = CellIndex(k, ctx.cfg.d, nlist=prm.get("nlist"), nprobe=prm.get("nprobe"), cell_size=prm.get("cell_size", 128), seed=SEED)
+        idx = CellIndex(
+            k,
+            ctx.cfg.d,
+            nlist=prm.get("nlist"),
+            nprobe=prm.get("nprobe"),
+            cell_size=prm.get("cell_size", 128),
+            seed=SEED,
+        )
         idx.build(C)
         sizes = idx.cell_sizes().numpy()
         true_nn = assign(test, C)[0]
@@ -743,29 +997,47 @@ def fig_c6(ctx: Ctx, ct_rows: pd.DataFrame) -> dict:
             probed = order[:, :p]
             found = (probed == true_cell[:, None]).any(1)
             comps = idx.nlist + float(sizes_t[probed].sum(1).double().mean())
-            recs.append(dict(k=k, nprobe=p, nlist=idx.nlist, cell_size_setting=idx.cell_size, missed_nearest=float(1 - found.double().mean()),
-                             actual_comparisons=comps, actual_fraction=comps / k,
-                             nominal_comparisons=idx.nlist + p * idx.cell_size, nominal_fraction=(idx.nlist + p * idx.cell_size) / k,
-                             configured=bool(p == idx.nprobe)))
+            recs.append(
+                dict(
+                    k=k,
+                    nprobe=p,
+                    nlist=idx.nlist,
+                    cell_size_setting=idx.cell_size,
+                    missed_nearest=float(1 - found.double().mean()),
+                    actual_comparisons=comps,
+                    actual_fraction=comps / k,
+                    nominal_comparisons=idx.nlist + p * idx.cell_size,
+                    nominal_fraction=(idx.nlist + p * idx.cell_size) / k,
+                    configured=bool(p == idx.nprobe),
+                )
+            )
         sizes_rec += [dict(k=k, cell=i, size=int(s)) for i, s in enumerate(sizes)]
     t, st = pd.DataFrame(recs), pd.DataFrame(sizes_rec)
     cols = {256: "#2a78d6", 1024: "#eb6834", 4096: "#1baf7a"}
 
     def make(th):
-        fig, ax = canvas(th, 1, 3, "Does the o-means search find the true nearest centroid?",
-                         "Measured on 2-pass o-means centroids with its cell index rebuilt on them: how often the exact nearest centroid "
-                         "is NOT inside the cells searched (left), how unevenly the centroids fall into cells (middle), and how many "
-                         "centroids are actually compared per shower, as a share of k, next to the nominal figure (right).",
-                         f"{ctx.dataset}, seed 0, {len(ctx.prep.test):,} test showers, the index settings of A65 (32 cells; circled = the setting "
-                         "used in the benchmark, nprobe 12). Actual counts use the true cell sizes, which are uneven; the pointer check "
-                         "for split centroids is not included.", panel=(4.1, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            3,
+            "Does the o-means search find the true nearest centroid?",
+            "Measured on 2-pass o-means centroids with its cell index rebuilt on them: how often the exact nearest centroid "
+            "is NOT inside the cells searched (left), how unevenly the centroids fall into cells (middle), and how many "
+            "centroids are actually compared per shower, as a share of k, next to the nominal figure (right).",
+            f"{ctx.dataset}, seed 0, {len(ctx.prep.test):,} test showers, the index settings of A65 (32 cells; circled = the setting "
+            "used in the benchmark, nprobe 12). Actual counts use the true cell sizes, which are uneven; the pointer check "
+            "for split centroids is not included.",
+            panel=(4.1, 3.0),
+        )
         a = ax[0, 0]
         for j, k in enumerate(ctx.ks):
             d = t[t.k == k]
             c = list(cols.values())[j]
             a.plot(d.nprobe, 100 * d.missed_nearest, color=c, marker="o", lw=1.6, ms=4, label=f"k = {k:,}")
             e = d[d.configured]
-            a.scatter(e.nprobe, 100 * e.missed_nearest, s=70, facecolors="none", edgecolors=th.ink, linewidths=1.2, zorder=5)
+            a.scatter(
+                e.nprobe, 100 * e.missed_nearest, s=70, facecolors="none", edgecolors=th.ink, linewidths=1.2, zorder=5
+            )
         a.set_xlabel("cells searched (nprobe)")
         a.set_ylabel("nearest centroid missed (%)")
         a.legend(frameon=False, fontsize=8, labelcolor=th.ink2)
@@ -789,9 +1061,15 @@ def fig_c6(ctx: Ctx, ct_rows: pd.DataFrame) -> dict:
     save(ctx, "c6_omeans_index", make, t)
     st.to_csv(ctx.out / "c6_cell_sizes.csv", index=False)
     r = ct_rows[(ct_rows.algo == "omeans") & (ct_rows.backend == "reference")]
-    live = r.groupby(["k", "budget"]).agg(missed_nearest_mean=("missed_nearest_mean", "median"),
-                                          actual_fraction=("assign_fraction_actual", "median"),
-                                          nominal_fraction=("assign_fraction_nominal", "median")).reset_index()
+    live = (
+        r.groupby(["k", "budget"])
+        .agg(
+            missed_nearest_mean=("missed_nearest_mean", "median"),
+            actual_fraction=("assign_fraction_actual", "median"),
+            nominal_fraction=("assign_fraction_nominal", "median"),
+        )
+        .reset_index()
+    )
     live.to_csv(ctx.out / "c6_training_time_probe.csv", index=False)
     return {"c6": t[t.configured], "c6_live": live}
 
@@ -801,12 +1079,17 @@ def fig_d1(ctx: Ctx, ct: pd.DataFrame) -> dict:
     d = ct[ct.backend == "reference"].copy()
 
     def make(th):
-        fig, ax = canvas(th, 1, len(ctx.ks), "How much does the cost to match k-means vary between repeats?",
-                         "Cost, in passes over the data, at which each repeat's test error first reaches that of k-means after 25 passes "
-                         "(linear interpolation between measured budgets). One dot per seed, line = median.",
-                         f"{ctx.dataset}. Hollow dot = censored: the method was already at or below k-means at its smallest budget (1 pass), so "
-                         "the true cost is at most that value. An x at the top = the seed never reached k-means within 12.8 passes.",
-                         panel=(4.0, 3.0))
+        fig, ax = canvas(
+            th,
+            1,
+            len(ctx.ks),
+            "How much does the cost to match k-means vary between repeats?",
+            "Cost, in passes over the data, at which each repeat's test error first reaches that of k-means after 25 passes "
+            "(linear interpolation between measured budgets). One dot per seed, line = median.",
+            f"{ctx.dataset}. Hollow dot = censored: the method was already at or below k-means at its smallest budget (1 pass), so "
+            "the true cost is at most that value. An x at the top = the seed never reached k-means within 12.8 passes.",
+            panel=(4.0, 3.0),
+        )
         ymax = float(np.nanmax(d.passes)) if d.passes.notna().any() else 3.0
         for j, k in enumerate(ctx.ks):
             a = ax[0, j]
@@ -818,7 +1101,15 @@ def fig_d1(ctx: Ctx, ct: pd.DataFrame) -> dict:
                     if not r.crossed:
                         a.scatter([x], [ymax * 1.15], marker="x", color=c, s=40)
                     else:
-                        a.scatter([x], [r.passes], s=44, facecolors=th.surface if r.censored else c, edgecolors=c, linewidths=1.5, zorder=4)
+                        a.scatter(
+                            [x],
+                            [r.passes],
+                            s=44,
+                            facecolors=th.surface if r.censored else c,
+                            edgecolors=c,
+                            linewidths=1.5,
+                            zorder=4,
+                        )
                 med = g[g.crossed].passes.median()
                 if np.isfinite(med):
                     a.hlines(med, xi - 0.3, xi + 0.3, color=c, lw=1.6)
@@ -838,19 +1129,32 @@ def fig_d2(ctx: Ctx, cs: pd.DataFrame) -> dict:
     d = cs[cs.backend == "reference"]
 
     def make(th):
-        fig, ax = canvas(th, 1, 2, "Does the saving grow with the number of clusters?",
-                         "Cost to match k-means after 25 passes as k grows. Left: passes over the data. Right: full-scan equivalents "
-                         "(distance computations divided by n times k), which is where o-means' smaller search shows up. "
-                         "Line = median of 3 seeds, band = min to max.",
-                         f"{ctx.dataset}. For o-means the median is censored at its smallest budget (1 pass) wherever every seed was already "
-                         "at or below k-means there, so its passes value is an upper bound. k-means itself needs 25 passes (dashed).",
-                         panel=(5.0, 3.2))
+        fig, ax = canvas(
+            th,
+            1,
+            2,
+            "Does the saving grow with the number of clusters?",
+            "Cost to match k-means after 25 passes as k grows. Left: passes over the data. Right: full-scan equivalents "
+            "(distance computations divided by n times k), which is where o-means' smaller search shows up. "
+            "Line = median of 3 seeds, band = min to max.",
+            f"{ctx.dataset}. For o-means the median is censored at its smallest budget (1 pass) wherever every seed was already "
+            "at or below k-means there, so its passes value is an upper bound. k-means itself needs 25 passes (dashed).",
+            panel=(5.0, 3.2),
+        )
         for j, col in enumerate(("passes", "scans")):
             a = ax[0, j]
             for algo in ("emeans", "omeans"):
                 g = d[d.algo == algo].sort_values("k")
-                a.plot(g.k, g[f"{col}_median"], color=th.series[algo], marker=MARKER[algo], lw=1.8, ms=6, markeredgecolor=th.surface,
-                       label=NAME[algo])
+                a.plot(
+                    g.k,
+                    g[f"{col}_median"],
+                    color=th.series[algo],
+                    marker=MARKER[algo],
+                    lw=1.8,
+                    ms=6,
+                    markeredgecolor=th.surface,
+                    label=NAME[algo],
+                )
                 a.fill_between(g.k, g[f"{col}_min"], g[f"{col}_max"], color=th.series[algo], alpha=0.18, linewidth=0)
             if col == "passes":
                 a.axhline(25, color=th.series["lloyd"], ls="--", lw=1.2)
@@ -876,9 +1180,16 @@ def parity_table(df: pd.DataFrame) -> pd.DataFrame:
     m = r.merge(o[keys + ["test_mse", "train_mse"]], on=keys, suffixes=("", "_off"))
     m["diff_test_pct"] = 100 * (m.test_mse - m.test_mse_off) / m.test_mse_off
     m["diff_train_pct"] = 100 * (m.train_mse - m.train_mse_off) / m.train_mse_off
-    return m.groupby(["k", "algo"]).agg(pairs=("seed", "size"), max_abs_test_diff_pct=("diff_test_pct", lambda s: float(s.abs().max())),
-                                        median_test_diff_pct=("diff_test_pct", "median"),
-                                        max_abs_train_diff_pct=("diff_train_pct", lambda s: float(s.abs().max()))).reset_index()
+    return (
+        m.groupby(["k", "algo"])
+        .agg(
+            pairs=("seed", "size"),
+            max_abs_test_diff_pct=("diff_test_pct", lambda s: float(s.abs().max())),
+            median_test_diff_pct=("diff_test_pct", "median"),
+            max_abs_train_diff_pct=("diff_train_pct", lambda s: float(s.abs().max())),
+        )
+        .reset_index()
+    )
 
 
 def parity_by_budget(df: pd.DataFrame) -> pd.DataFrame:
@@ -890,11 +1201,19 @@ def parity_by_budget(df: pd.DataFrame) -> pd.DataFrame:
     m["test_diff_pct"] = 100 * (m.test_mse - m.test_mse_off) / m.test_mse_off
     m["train_diff_pct"] = 100 * (m.train_mse - m.train_mse_off) / m.train_mse_off
     m["dropped_row_share"] = (m.n % m.batch_size) / m.n
-    return m.groupby(["k", "budget"]).agg(batch_size=("batch_size", "first"), dropped_row_share=("dropped_row_share", "first"),
-                                          updates_reference=("n_updates", "median"), updates_official=("n_updates_off", "median"),
-                                          median_test_diff_pct=("test_diff_pct", "median"),
-                                          max_abs_test_diff_pct=("test_diff_pct", lambda s: float(s.abs().max())),
-                                          median_train_diff_pct=("train_diff_pct", "median")).reset_index()
+    return (
+        m.groupby(["k", "budget"])
+        .agg(
+            batch_size=("batch_size", "first"),
+            dropped_row_share=("dropped_row_share", "first"),
+            updates_reference=("n_updates", "median"),
+            updates_official=("n_updates_off", "median"),
+            median_test_diff_pct=("test_diff_pct", "median"),
+            max_abs_test_diff_pct=("test_diff_pct", lambda s: float(s.abs().max())),
+            median_train_diff_pct=("train_diff_pct", "median"),
+        )
+        .reset_index()
+    )
 
 
 def zero_shower_table(ctx: Ctx, A: Assignments) -> pd.DataFrame:
@@ -912,9 +1231,17 @@ def zero_shower_table(ctx: Ctx, A: Assignments) -> pd.DataFrame:
             cl = np.unique(lab[z_tr])
             for c in cl:
                 members = lab == c
-                recs.append(dict(k=k, method=key, cluster=int(c), zero_train_in_cluster=int((members & z_tr).sum()), cluster_size=int(sz[c]),
-                                 zero_share=float((members & z_tr).sum() / sz[c]),
-                                 zero_test_in_cluster=int(((A.te[(k, key)] == c) & z_te).sum())))
+                recs.append(
+                    dict(
+                        k=k,
+                        method=key,
+                        cluster=int(c),
+                        zero_train_in_cluster=int((members & z_tr).sum()),
+                        cluster_size=int(sz[c]),
+                        zero_share=float((members & z_tr).sum() / sz[c]),
+                        zero_test_in_cluster=int(((A.te[(k, key)] == c) & z_te).sum()),
+                    )
+                )
     return pd.DataFrame(recs)
 
 
@@ -967,7 +1294,12 @@ def analyze(ctx: Ctx) -> None:
     print(f"analyze done in {time.time() - t0:.0f}s -> {ctx.out}")
 
 
-RECIPES = [("log1p + z-score (primary)", ""), ("raw MeV", "_raw"), ("raw MeV, z-scored", "_rawz"), ("energy fraction", "_frac")]
+RECIPES = [
+    ("log1p + z-score (primary)", ""),
+    ("raw MeV", "_raw"),
+    ("raw MeV, z-scored", "_rawz"),
+    ("energy fraction", "_frac"),
+]
 
 
 def ablation(ctx: Ctx) -> None:
@@ -979,25 +1311,46 @@ def ablation(ctx: Ctx) -> None:
             print(f"missing {f}")
             continue
         df = pd.read_parquet(f)
-        df = df[(df.status == "ok") & (df.backend == "reference") & df.algo.isin(["emeans", "omeans"]) & df.k.isin([1024, 4096])].copy()
+        df = df[
+            (df.status == "ok")
+            & (df.backend == "reference")
+            & df.algo.isin(["emeans", "omeans"])
+            & df.k.isin([1024, 4096])
+        ].copy()
         df["scans"] = df.distance_computations / (df.n.astype(float) * df.k.astype(float))
         for (k, algo, seed), s in df.groupby(["k", "algo", "seed"]):
             y = s.rel_test_vs_lloyd25_ref.to_numpy(float)
             p, q = crossing(s.budget.to_numpy(float), y), crossing(s.scans.to_numpy(float), y)
-            recs.append(dict(recipe=label, k=int(k), algo=algo, seed=int(seed), passes=np.nan if p is None else p[0],
-                             scans=np.nan if q is None else q[0], censored=bool(p[1]) if p else False, crossed=p is not None,
-                             best_rel_gap=float(np.nanmin(y))))
+            recs.append(
+                dict(
+                    recipe=label,
+                    k=int(k),
+                    algo=algo,
+                    seed=int(seed),
+                    passes=np.nan if p is None else p[0],
+                    scans=np.nan if q is None else q[0],
+                    censored=bool(p[1]) if p else False,
+                    crossed=p is not None,
+                    best_rel_gap=float(np.nanmin(y)),
+                )
+            )
     t = pd.DataFrame(recs)
     t.to_csv(ctx.out / "d3_ablation_per_seed.csv", index=False)
     labels = [r[0] for r in RECIPES if r[0] in set(t.recipe)]
 
     def make(th):
-        fig, ax = canvas(th, 2, 2, "Does the cost to match k-means depend on how the showers are scaled?",
-                         "Cost to match each recipe's OWN k-means after 25 passes, for four ways of preparing the voxel energies. "
-                         "Top: passes over the data. Bottom: full-scan equivalents. One dot per seed, line = median; hollow = censored "
-                         "(already at or below k-means at 1 pass); x = never reached it.",
-                         f"{ctx.dataset}. Errors from different recipes are in different feature spaces and are NOT comparable with each "
-                         "other; only the cost to reach each recipe's own k-means answer is.", panel=(5.0, 3.0))
+        fig, ax = canvas(
+            th,
+            2,
+            2,
+            "Does the cost to match k-means depend on how the showers are scaled?",
+            "Cost to match each recipe's OWN k-means after 25 passes, for four ways of preparing the voxel energies. "
+            "Top: passes over the data. Bottom: full-scan equivalents. One dot per seed, line = median; hollow = censored "
+            "(already at or below k-means at 1 pass); x = never reached it.",
+            f"{ctx.dataset}. Errors from different recipes are in different feature spaces and are NOT comparable with each "
+            "other; only the cost to reach each recipe's own k-means answer is.",
+            panel=(5.0, 3.0),
+        )
         for j, k in enumerate((1024, 4096)):
             for i, col in enumerate(("passes", "scans")):
                 a = ax[i, j]
@@ -1012,12 +1365,20 @@ def ablation(ctx: Ctx) -> None:
                             if not r.crossed:
                                 a.scatter([x], [top * 1.12], marker="x", color=c, s=36)
                             else:
-                                a.scatter([x], [getattr(r, col)], s=34, facecolors=th.surface if r.censored else c, edgecolors=c, linewidths=1.4, zorder=4)
+                                a.scatter(
+                                    [x],
+                                    [getattr(r, col)],
+                                    s=34,
+                                    facecolors=th.surface if r.censored else c,
+                                    edgecolors=c,
+                                    linewidths=1.4,
+                                    zorder=4,
+                                )
                         m = g[g.crossed][col].median()
                         if np.isfinite(m):
                             a.hlines(m, x0 - 0.12, x0 + 0.12, color=c, lw=1.6)
                 a.set_xticks(range(len(labels)))
-                a.set_xticklabels([textwrap.fill(l, 14) for l in labels], fontsize=7.5)
+                a.set_xticklabels([textwrap.fill(label, 14) for label in labels], fontsize=7.5)
                 a.set_ylim(0, top * 1.25)
                 a.set_ylabel("passes to match" if col == "passes" else "full scans to match")
                 if i == 0:

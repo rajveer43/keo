@@ -27,16 +27,26 @@ from keo.data.jets import VARIANTS, JetError, build
 from keo.paths import data_dir
 
 MD5 = {
-    "QG_jets.npz": "f5d052f10a79c6e8b9382637aca0ef52", "QG_jets_1.npz": "f6a1081c76a47386bc11abcf0e499552",
-    "QG_jets_2.npz": "2628367c57ba598f4473c870d1381041", "QG_jets_3.npz": "dd3ad998b0a1bd9acea2ecf029a8a921",
-    "QG_jets_4.npz": "a56d6bb98361b55382aa8c06225e05d8", "QG_jets_5.npz": "266c688e9e6ff1cd20840692d45eaaf8",
-    "QG_jets_6.npz": "95a9f7e555fb7b1073967056b9030b11", "QG_jets_7.npz": "4ae72aaabe121bd489532c99a6bdde95",
-    "QG_jets_8.npz": "a2b80bd4199468fde4f302d346a8c9d8", "QG_jets_9.npz": "1157cbace488c70c9dcfc250f3345b06",
-    "QG_jets_10.npz": "4b424b553e1e7f852e47ea9904bc2dcf", "QG_jets_11.npz": "ccd29c9d1abb34dd7cfb48cfc57a9695",
-    "QG_jets_12.npz": "1ed1f6f19fb8439c9811dced41d5127d", "QG_jets_13.npz": "af45818c361e11ca9b3adaba30db06ad",
-    "QG_jets_14.npz": "488ced3ea409d7e2b196da67f7d182ec", "QG_jets_15.npz": "c5e083019de6cd6a0ef12bcec1ea566b",
-    "QG_jets_16.npz": "48605d55edff665f0c7d2f800b5a622e", "QG_jets_17.npz": "8fd47760957b5fd9adec9048b50cd1a9",
-    "QG_jets_18.npz": "d43d611484b55391e891ba31c605f792", "QG_jets_19.npz": "6753508e34014cc69714a01fca20ec38",
+    "QG_jets.npz": "f5d052f10a79c6e8b9382637aca0ef52",
+    "QG_jets_1.npz": "f6a1081c76a47386bc11abcf0e499552",
+    "QG_jets_2.npz": "2628367c57ba598f4473c870d1381041",
+    "QG_jets_3.npz": "dd3ad998b0a1bd9acea2ecf029a8a921",
+    "QG_jets_4.npz": "a56d6bb98361b55382aa8c06225e05d8",
+    "QG_jets_5.npz": "266c688e9e6ff1cd20840692d45eaaf8",
+    "QG_jets_6.npz": "95a9f7e555fb7b1073967056b9030b11",
+    "QG_jets_7.npz": "4ae72aaabe121bd489532c99a6bdde95",
+    "QG_jets_8.npz": "a2b80bd4199468fde4f302d346a8c9d8",
+    "QG_jets_9.npz": "1157cbace488c70c9dcfc250f3345b06",
+    "QG_jets_10.npz": "4b424b553e1e7f852e47ea9904bc2dcf",
+    "QG_jets_11.npz": "ccd29c9d1abb34dd7cfb48cfc57a9695",
+    "QG_jets_12.npz": "1ed1f6f19fb8439c9811dced41d5127d",
+    "QG_jets_13.npz": "af45818c361e11ca9b3adaba30db06ad",
+    "QG_jets_14.npz": "488ced3ea409d7e2b196da67f7d182ec",
+    "QG_jets_15.npz": "c5e083019de6cd6a0ef12bcec1ea566b",
+    "QG_jets_16.npz": "48605d55edff665f0c7d2f800b5a622e",
+    "QG_jets_17.npz": "8fd47760957b5fd9adec9048b50cd1a9",
+    "QG_jets_18.npz": "d43d611484b55391e891ba31c605f792",
+    "QG_jets_19.npz": "6753508e34014cc69714a01fca20ec38",
 }
 
 

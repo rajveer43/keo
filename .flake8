@@ -1,0 +1,4 @@
+[flake8]
+# black owns line length (it leaves long strings and comments as they are) and puts spaces around slice colons
+extend-ignore = E203, E501
+exclude = .git, .venv*, .claude, __pycache__, build, dist, results, data, blog, video, docs

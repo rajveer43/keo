@@ -18,7 +18,6 @@ import numpy as np
 
 from keo.algos.adapters._worker_client import AdapterUnavailable
 from keo.algos.base import Budget, FitResult
-from keo.algos.init import random_row_init
 
 
 def is_available() -> tuple[bool, str]:
@@ -41,8 +40,9 @@ class FlashKMeans:
     def __init__(self, dtype: str = "float32") -> None:
         self.dtype = dtype
 
-    def fit(self, X: np.ndarray, k: int, budget: Budget, seed: int,
-            init_centroids: np.ndarray | None = None) -> FitResult:
+    def fit(
+        self, X: np.ndarray, k: int, budget: Budget, seed: int, init_centroids: np.ndarray | None = None
+    ) -> FitResult:
         ok, why = is_available()
         if not ok:
             raise AdapterUnavailable(why)
@@ -70,7 +70,12 @@ class FlashKMeans:
             train_labels=None,
             timings={"init": 0.0, "fit": fit_s, "finalize": 0.0},
             op_counts={"distance_computations": float(n) * k * iters, "assign_passes": float(iters)},
-            diagnostics={"init": "given" if "init_centroids" in kwargs else "own", "iterations": iters,
-                         "kwargs_honoured": honoured, "kwargs_ignored_not_in_signature": ignored,
-                         "shared_init": "init_centroids" in kwargs, "variant": self.variant},
+            diagnostics={
+                "init": "given" if "init_centroids" in kwargs else "own",
+                "iterations": iters,
+                "kwargs_honoured": honoured,
+                "kwargs_ignored_not_in_signature": ignored,
+                "shared_init": "init_centroids" in kwargs,
+                "variant": self.variant,
+            },
         )

@@ -45,7 +45,12 @@ class OMeansAssigner:
     ) -> None:
         build_ss, probe_ss = seed_seq.spawn(2)
         self.index = CellIndex(
-            k, d, nlist=nlist, nprobe=nprobe, cell_size=cell_size, kmeans_iters=kmeans_iters,
+            k,
+            d,
+            nlist=nlist,
+            nprobe=nprobe,
+            cell_size=cell_size,
+            kmeans_iters=kmeans_iters,
             seed=int(build_ss.generate_state(1)[0] % (2**31 - 1)),
         )
         self.k, self.nb = k, nb
@@ -121,7 +126,9 @@ class OMeansAssigner:
             "cell_size_nominal": self.index.cell_size,
             "cell_size_actual_visited_mean": mean_actual_cs,
             "cell_size_final": {
-                "min": float(sizes.min()), "mean": float(sizes.mean()), "max": float(sizes.max()),
+                "min": float(sizes.min()),
+                "mean": float(sizes.mean()),
+                "max": float(sizes.max()),
                 "empty_cells": int((sizes == 0).sum()),
             },
             "n_refresh": self.index.n_refresh,
@@ -131,7 +138,9 @@ class OMeansAssigner:
             "n_split_pointers": int((self.index.child >= 0).sum()),
             "missed_nearest_per_batch": self.missed,
             "missed_nearest_mean": float(np.mean(self.missed)) if self.missed else float("nan"),
-            "missed_nearest_excess_dist_mean": float(np.mean(self.missed_excess)) if self.missed_excess else float("nan"),
+            "missed_nearest_excess_dist_mean": (
+                float(np.mean(self.missed_excess)) if self.missed_excess else float("nan")
+            ),
             "assign_fraction_of_exact_actual": self.assign_ops / self.exact_ops if self.exact_ops else float("nan"),
             "assign_fraction_of_exact_nominal": self.nominal_ops / self.exact_ops if self.exact_ops else float("nan"),
             "assign_ops_by_level": dict(self.level_ops),
@@ -164,8 +173,18 @@ class OMeans(EMeans):
 
     def _new_assigner(self, k: int, d: int, nb: int, seed_seq: np.random.SeedSequence) -> OMeansAssigner:  # type: ignore[override]
         return OMeansAssigner(
-            k, d, nb, seed_seq, self.nlist, self.nprobe, self.cell_size,
-            self.cell_kmeans_iters, self.refresh_every, self.probe_frac, self.maintain, self.pointers,
+            k,
+            d,
+            nb,
+            seed_seq,
+            self.nlist,
+            self.nprobe,
+            self.cell_size,
+            self.cell_kmeans_iters,
+            self.refresh_every,
+            self.probe_frac,
+            self.maintain,
+            self.pointers,
         )
 
     def _use_recency(self, T: float) -> bool:

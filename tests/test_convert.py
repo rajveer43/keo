@@ -13,8 +13,7 @@ from keo.data.prep import apply_standardizer, fit_standardizer, prepare
 def _table(n=200, seed=0):
     rng = np.random.default_rng(seed)
     return pd.DataFrame(
-        {"label": rng.integers(0, 2, n), "pt": rng.gamma(2.0, 50.0, n), "eta": rng.standard_normal(n),
-         "tag": ["a"] * n}
+        {"label": rng.integers(0, 2, n), "pt": rng.gamma(2.0, 50.0, n), "eta": rng.standard_normal(n), "tag": ["a"] * n}
     )
 
 
@@ -62,8 +61,9 @@ def test_variable_length_lists_pad_and_truncate(tmp_path):
     df.to_parquet(src)
     with pytest.raises(ConvertError, match="list_len"):
         convert(ConvertSpec(source=str(src), out=str(tmp_path / "a.hdf5")))
-    rep = convert(ConvertSpec(source=str(src), out=str(tmp_path / "b.hdf5"), list_len=3, pad_value=-1.0,
-                              test_fraction=0.5))
+    rep = convert(
+        ConvertSpec(source=str(src), out=str(tmp_path / "b.hdf5"), list_len=3, pad_value=-1.0, test_fraction=0.5)
+    )
     assert rep["d"] == 4 and rep["features"][:3] == ["const[0]", "const[1]", "const[2]"]
     with h5py.File(tmp_path / "b.hdf5", "r") as f:
         rows = np.vstack([f["train"][:], f["test"][:]])
@@ -113,9 +113,12 @@ def test_standardizer_fits_train_only_and_handles_constant_features():
 def _local_cfg(path, **over):
     raw = {
         "name": "toyphys",
-        "source": {"type": "local", "filename": path.name, "format": "hdf5", "train_key": "train",
-                   "eval_key": "test"},
-        "d": 3, "n_train": 180, "n_eval": 20, "normalize": False, "standardize": True,
+        "source": {"type": "local", "filename": path.name, "format": "hdf5", "train_key": "train", "eval_key": "test"},
+        "d": 3,
+        "n_train": 180,
+        "n_eval": 20,
+        "normalize": False,
+        "standardize": True,
     }
     raw.update(over)
     return parse_dataset_config(raw)
@@ -145,9 +148,15 @@ def test_config_accepts_local_and_rejects_conflicting_options(tmp_path):
     with pytest.raises(ConfigError, match="mutually exclusive"):
         _local_cfg(tmp_path / "x.hdf5", normalize=True)
     with pytest.raises(ConfigError):  # a url source still needs its url
-        parse_dataset_config({"name": "t", "d": 1, "n_train": 1, "n_eval": 1,
-                              "source": {"type": "url", "filename": "x", "format": "hdf5",
-                                         "train_key": "train", "eval_key": "test"}})
+        parse_dataset_config(
+            {
+                "name": "t",
+                "d": 1,
+                "n_train": 1,
+                "n_eval": 1,
+                "source": {"type": "url", "filename": "x", "format": "hdf5", "train_key": "train", "eval_key": "test"},
+            }
+        )
 
 
 def test_local_download_verifies_instead_of_fetching(tmp_path, monkeypatch):

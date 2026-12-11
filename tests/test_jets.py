@@ -5,8 +5,16 @@ import numpy as np
 import pytest
 
 from keo.config import parse_dataset_config
-from keo.data.jets import (SUMMARY_FEATURES, VARIANTS, JetError, Variant, build, centre, constituent_vectors,
-                           summary_vectors)
+from keo.data.jets import (
+    SUMMARY_FEATURES,
+    VARIANTS,
+    JetError,
+    Variant,
+    build,
+    centre,
+    constituent_vectors,
+    summary_vectors,
+)
 from keo.data.prep import prepare
 
 
@@ -118,7 +126,12 @@ def test_bad_input_is_refused():
 
 def test_variant_dimensions():
     assert {n: v.d for n, v in VARIANTS.items()} == {
-        "qgjets150": 150, "qgfeat7": 7, "qgjets96": 96, "qgjets300": 300, "qgjets150phys": 150}
+        "qgjets150": 150,
+        "qgfeat7": 7,
+        "qgjets96": 96,
+        "qgjets300": 300,
+        "qgjets150phys": 150,
+    }
 
 
 def _write(tmp_path, n_files=3, n=40):
@@ -169,11 +182,24 @@ def test_side_arrays_follow_their_rows_through_prepare(tmp_path, monkeypatch):
         f["train"], f["test"] = train, ev
         f["train_label"], f["test_label"] = np.arange(50), 1000 + np.arange(20)
     monkeypatch.setattr("keo.data.download.data_dir", lambda: tmp_path)
-    cfg = parse_dataset_config({
-        "name": "toy", "d": 3, "n_train": 50, "n_eval": 20, "normalize": False, "standardize": True,
-        "source": {"type": "local", "filename": "toy.hdf5", "format": "hdf5", "train_key": "train", "eval_key": "test",
-                   "side_arrays": ["label"]},
-    })
+    cfg = parse_dataset_config(
+        {
+            "name": "toy",
+            "d": 3,
+            "n_train": 50,
+            "n_eval": 20,
+            "normalize": False,
+            "standardize": True,
+            "source": {
+                "type": "local",
+                "filename": "toy.hdf5",
+                "format": "hdf5",
+                "train_key": "train",
+                "eval_key": "test",
+                "side_arrays": ["label"],
+            },
+        }
+    )
     p = prepare(cfg)
     assert p.report["dedup"]["eval_removed_present_in_train"] == 1
     np.testing.assert_array_equal(p.train_side["label"], np.arange(50))

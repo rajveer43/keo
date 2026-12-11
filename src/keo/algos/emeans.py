@@ -155,19 +155,20 @@ class EMeans:
 
         revival_mode = self.revival
         if self.recipe == "official":
-            B_law, a0_law, law_name = laws.official_recipe(n, k, T, d)
+            B_law, _, law_name = laws.official_recipe(n, k, T, d)
             if d <= laws.OFFICIAL_NO_REVIVAL_MAX_D:
                 revival_mode = "off"  # the shipped code turns revival off for d <= 2
         else:
             B_law, law_name = laws.batch_size(n, k, T), "paper"
-            a0_law = None
         B = int(self.batch_size) if self.batch_size is not None else B_law
         B = min(max(B, 1), n)
         if self.alpha0 is not None:
             a0 = float(self.alpha0)
         elif self.recipe == "official":
             ca, ak, ab, an, at = laws.OFFICIAL_ALPHA  # re-evaluate at the (possibly overridden) B
-            a0 = min(max(ca * k**ak * B**ab * n**an * T**at, laws.OFFICIAL_ALPHA_CLAMP[0]), laws.OFFICIAL_ALPHA_CLAMP[1])
+            a0 = min(
+                max(ca * k**ak * B**ab * n**an * T**at, laws.OFFICIAL_ALPHA_CLAMP[0]), laws.OFFICIAL_ALPHA_CLAMP[1]
+            )
         else:
             a0 = laws.alpha0(n, k, T, B)
         nb = n // B  # batches per epoch (remainder points dropped each epoch, A2)

@@ -1,6 +1,5 @@
 """Adapter availability, isolation and the official e-means (the only official implementation runnable on CPU here)."""
 
-import json
 import subprocess
 import sys
 
@@ -13,7 +12,11 @@ from keo.algos.adapters import faiss_cpu, faiss_official, flash_kmeans
 from keo.algos.adapters._worker_client import AdapterUnavailable
 from keo.algos.adapters.registry import adapter_status, get_adapter
 from keo.algos.init import random_row_init
-from keo.metrics import mse
+
+# faiss.contrib.e_means arrived in faiss-cpu 1.16.0, which needs Python >= 3.10. Gate on the Python version, not on
+# whether the adapter loads, so that a broken faiss on a newer Python still fails here.
+HAS_OFFICIAL_EMEANS = sys.version_info >= (3, 10)
+needs_official_emeans = pytest.mark.skipif(not HAS_OFFICIAL_EMEANS, reason="official e-means needs Python >= 3.10")
 
 
 def blobs(n_per=600, k=8, d=12, sep=10.0, seed=0):
@@ -31,8 +34,10 @@ def test_registry_never_raises_and_reports_every_adapter():
 
 def test_cpu_adapters_available_and_marked_verified():
     st = {s.key: s for s in adapter_status()}
-    for key in ("faiss_lloyd_cpu", "official_emeans_cpu"):
-        assert st[key].available and st[key].verified, st[key]
+    lloyd, emeans = st["faiss_lloyd_cpu"], st["official_emeans_cpu"]
+    assert lloyd.available and lloyd.verified, lloyd
+    assert emeans.available == HAS_OFFICIAL_EMEANS and emeans.verified, emeans
+    assert HAS_OFFICIAL_EMEANS or "needs >= 1.16.0" in emeans.reason
 
 
 def test_gpu_adapter_not_fooled_by_faiss_cpu_stub():
@@ -44,10 +49,13 @@ def test_gpu_adapter_not_fooled_by_faiss_cpu_stub():
         faiss_cpu.FaissLloyd(gpu=True).fit(blobs(), 8, Budget(iterations=1), seed=0)
 
 
-@pytest.mark.parametrize("fn,needle", [
-    (faiss_official.omeans_available, "o-means authors' fork"),
-    (flash_kmeans.is_available, "flash_kmeans"),
-])
+@pytest.mark.parametrize(
+    "fn,needle",
+    [
+        (faiss_official.omeans_available, "o-means authors' fork"),
+        (flash_kmeans.is_available, "flash_kmeans"),
+    ],
+)
 def test_unavailable_adapters_say_why(fn, needle):
     ok, why = fn()
     assert not ok and needle in why
@@ -66,9 +74,11 @@ def test_unavailable_adapters_raise_cleanly_and_are_flagged_unverified():
 
 # ------------------------------------------------------------------ isolation (A36)
 def test_parent_process_never_imports_faiss():
-    code = ("import sys, keo.algos.adapters.registry as r; r.adapter_status(); "
-            "from keo.algos import Lloyd, EMeans, OMeans; "
-            "import keo.runtime as rt; rt.hardware_descriptor(); print('faiss' in sys.modules)")
+    code = (
+        "import sys, keo.algos.adapters.registry as r; r.adapter_status(); "
+        "from keo.algos import Lloyd, EMeans, OMeans; "
+        "import keo.runtime as rt; rt.hardware_descriptor(); print('faiss' in sys.modules)"
+    )
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip().splitlines()[-1] == "False"
@@ -80,10 +90,18 @@ def test_worker_unknown_algo_and_failure_are_reported():
 
 
 # ------------------------------------------------------------------ official recipe == shipped code
-GRID = [(1_000_000, 16_384, 3.0, 100), (1_183_514, 4_096, 2.0, 100), (1_183_514, 32_768, 2.0, 100),
-        (50_000, 512, 3.0, 100), (200_000, 64, 1.5, 8), (10_000_000, 65_536, 2.5, 768), (30_000, 20, 5.0, 2)]
+GRID = [
+    (1_000_000, 16_384, 3.0, 100),
+    (1_183_514, 4_096, 2.0, 100),
+    (1_183_514, 32_768, 2.0, 100),
+    (50_000, 512, 3.0, 100),
+    (200_000, 64, 1.5, 8),
+    (10_000_000, 65_536, 2.5, 768),
+    (30_000, 20, 5.0, 2),
+]
 
 
+@needs_official_emeans
 def test_official_recipe_matches_shipped_code():
     """Our `laws.official_recipe` must reproduce the SHIPPED faiss.contrib.e_means recipe exactly (B and alpha0)."""
     res, _, _ = wc.run_worker({"algo": "recipe", "cases": [list(c) for c in GRID]})
@@ -94,6 +112,7 @@ def test_official_recipe_matches_shipped_code():
 
 
 # ------------------------------------------------------------------ official e-means (real run)
+@needs_official_emeans
 def test_official_emeans_runs_with_shared_init_and_reports_recipe():
     X = blobs()
     k = 16
@@ -110,6 +129,7 @@ def test_official_emeans_runs_with_shared_init_and_reports_recipe():
     np.testing.assert_array_equal(r.centroids, again.centroids)  # deterministic given seed + init
 
 
+@needs_official_emeans
 def test_official_emeans_requires_epochs_budget():
     with pytest.raises(ValueError):
         faiss_official.OfficialEmeans().fit(blobs(), 8, Budget(iterations=3), seed=0)

@@ -27,7 +27,9 @@ def _version_cb(value: bool) -> None:
 
 @app.callback()
 def _main(
-    version: Annotated[bool, typer.Option("--version", callback=_version_cb, is_eager=True, help="Show version.")] = False,
+    version: Annotated[
+        bool, typer.Option("--version", callback=_version_cb, is_eager=True, help="Show version.")
+    ] = False,
 ) -> None:
     pass
 
@@ -97,7 +99,9 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         typer.echo(json.dumps(prep.report, indent=2, default=str))
         return
     r = prep.report
-    typer.echo(f"dataset          : {cfg.name}  (transform={cfg.transform}, normalize={cfg.normalize}, standardize={cfg.standardize})")
+    typer.echo(
+        f"dataset          : {cfg.name}  (transform={cfg.transform}, normalize={cfg.normalize}, standardize={cfg.standardize})"
+    )
     typer.echo(f"raw train/eval   : {r['train_shape']} / {r['eval_shape']}")
     for split in ("train", "eval"):
         s = r[f"raw_norm_stats_{split}"]
@@ -107,7 +111,9 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         )
     typer.echo(f"train internal duplicate rows (info only, kept): {r['train_internal_duplicates']}")
     nz, az = r["raw_nonzero_fraction"], r["raw_all_zero_rows"]
-    typer.echo(f"non-zero entries : train {100 * nz['train']:.1f}% eval {100 * nz['eval']:.1f}% | all-zero rows: train {az['train']} eval {az['eval']} | raw range [{r['raw_min']:.4g}, {r['raw_max']:.4g}]")
+    typer.echo(
+        f"non-zero entries : train {100 * nz['train']:.1f}% eval {100 * nz['eval']:.1f}% | all-zero rows: train {az['train']} eval {az['eval']} | raw range [{r['raw_min']:.4g}, {r['raw_max']:.4g}]"
+    )
     dd = r["dedup"]
     typer.echo(
         f"dedup (eval vs train): in={dd['eval_in']} removed_in_train={dd['eval_removed_present_in_train']} "
@@ -131,7 +137,9 @@ def data_info(dataset: str, as_json: Annotated[bool, typer.Option("--json")] = F
         typer.echo(f"side array {name!r} (never a feature):")
         for split, st in by_split.items():
             extra = f" counts={st['counts']}" if "counts" in st else ""
-            typer.echo(f"  {split:5s} n={st['n']} min={st['min']:g} median={st['median']:g} mean={st['mean']:.4g} max={st['max']:g}{extra}")
+            typer.echo(
+                f"  {split:5s} n={st['n']} min={st['min']:g} median={st['median']:g} mean={st['mean']:.4g} max={st['max']:g}{extra}"
+            )
     s = r["sizes"]
     typer.echo(f"split sizes      : train={s['train']} val={s['val']} test={s['test']}")
 
@@ -153,7 +161,9 @@ def _run_and_report(config: str, out: Optional[str], retry_failed: bool, limit: 
     out_dir = Path(out) if out else results_dir() / exp.name
     typer.echo(f"experiment '{exp.name}' on {ds.name} -> {out_dir}")
     try:
-        summary = run_experiment(exp, ds, out_dir, retry_failed=retry_failed, limit=limit, dry_run=dry_run, log=typer.echo)
+        summary = run_experiment(
+            exp, ds, out_dir, retry_failed=retry_failed, limit=limit, dry_run=dry_run, log=typer.echo
+        )
     except ConfigError as e:
         typer.secho(f"error: {e}", fg=typer.colors.RED, err=True)
         return 2
@@ -168,7 +178,10 @@ def _run_and_report(config: str, out: Optional[str], retry_failed: bool, limit: 
         typer.echo("\nmedian over seeds (rel. to the reference Lloyd@25 of the same seed; negative = better):")
         typer.echo(tab.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     if summary.n_failed:
-        typer.secho(f"{summary.n_failed} cell(s) FAILED: see status/error columns in {out_dir}/results.parquet", fg=typer.colors.RED)
+        typer.secho(
+            f"{summary.n_failed} cell(s) FAILED: see status/error columns in {out_dir}/results.parquet",
+            fg=typer.colors.RED,
+        )
         return 1
     return 0
 
@@ -177,9 +190,13 @@ def _run_and_report(config: str, out: Optional[str], retry_failed: bool, limit: 
 def run(
     config: str,
     out: Annotated[Optional[str], typer.Option(help="Output directory (default results/<experiment name>).")] = None,
-    retry_failed: Annotated[bool, typer.Option("--retry-failed", help="Re-run cells whose stored row is a failure.")] = False,
+    retry_failed: Annotated[
+        bool, typer.Option("--retry-failed", help="Re-run cells whose stored row is a failure.")
+    ] = False,
     limit: Annotated[Optional[int], typer.Option(help="Stop after this many fit units (for trial runs).")] = None,
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Print the plan (cells, skips) without running anything.")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the plan (cells, skips) without running anything.")
+    ] = False,
 ) -> None:
     """Run an experiment grid. Resumable: stored cells are skipped."""
     raise typer.Exit(_run_and_report(config, out, retry_failed, limit, dry_run))
@@ -222,7 +239,9 @@ def figures(
         raise typer.Exit(2)
     root = Path(experiment) if Path(experiment).is_dir() else results_dir() / experiment
     if not (root / "rows").is_dir():
-        typer.secho(f"error: no results found at {root} (run `keo run`/`keo smoke` first)", fg=typer.colors.RED, err=True)
+        typer.secho(
+            f"error: no results found at {root} (run `keo run`/`keo smoke` first)", fg=typer.colors.RED, err=True
+        )
         raise typer.Exit(2)
     df = ResultStore(root).read_all()
     if df.empty or not (df["status"] == "ok").any():
@@ -253,7 +272,11 @@ def adapters(as_json: Annotated[bool, typer.Option("--json")] = False) -> None:
         typer.echo(json.dumps([r.as_dict() for r in rows], indent=2))
         return
     for r in rows:
-        mark = typer.style("available  ", fg=typer.colors.GREEN) if r.available else typer.style("unavailable", fg=typer.colors.YELLOW)
+        mark = (
+            typer.style("available  ", fg=typer.colors.GREEN)
+            if r.available
+            else typer.style("unavailable", fg=typer.colors.YELLOW)
+        )
         ver = "verified API" if r.verified else "UNVERIFIED (written from docs)"
         typer.echo(f"{mark}  {r.key:<20} [{r.algo:<6}] {ver}")
         typer.echo(f"             {r.description}: {r.reason}")

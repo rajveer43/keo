@@ -35,15 +35,30 @@ def main(argv=None) -> int:
     p.add_argument("--test-fraction", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--max-rows", type=int, help="seeded random subset taken before the split")
-    p.add_argument("--eval-source", help="an already held-out file: becomes `test` as it is (--test-fraction is ignored)")
-    p.add_argument("--energy-key", help="HDF5 key of a per-row label (e.g. incident_energies), saved as train_energy/test_energy")
+    p.add_argument(
+        "--eval-source", help="an already held-out file: becomes `test` as it is (--test-fraction is ignored)"
+    )
+    p.add_argument(
+        "--energy-key", help="HDF5 key of a per-row label (e.g. incident_energies), saved as train_energy/test_energy"
+    )
     p.add_argument("--no-header", action="store_true", help="CSV has no header row")
     a = p.parse_args(argv)
 
     spec = ConvertSpec(
-        source=a.source, out=a.out, fmt=a.fmt, key=a.key, columns=a.columns, exclude=tuple(a.exclude),
-        list_len=a.list_len, pad_value=a.pad_value, test_fraction=a.test_fraction, seed=a.seed,
-        max_rows=a.max_rows, header=not a.no_header, eval_source=a.eval_source, energy_key=a.energy_key,
+        source=a.source,
+        out=a.out,
+        fmt=a.fmt,
+        key=a.key,
+        columns=a.columns,
+        exclude=tuple(a.exclude),
+        list_len=a.list_len,
+        pad_value=a.pad_value,
+        test_fraction=a.test_fraction,
+        seed=a.seed,
+        max_rows=a.max_rows,
+        header=not a.no_header,
+        eval_source=a.eval_source,
+        energy_key=a.energy_key,
     )
     try:
         rep = convert(spec)

@@ -69,3 +69,24 @@ higgs:
     - "These are physics features, not embeddings, and neither paper evaluates them. The e-means paper describes its method for embedding datasets."
     - "One k (4,096), 3 seeds, one machine. Six of the 28 features are azimuth angles that carry no signal on their own; we kept all 28."
     - "The dataset comes from OpenML (a copy of the UCI HIGGS file); only its first rows were compared with the UCI original."
+
+# Quark-Gluon jets are jet data, not embeddings: reported on their own, never pooled with the tables above.
+# Source: results/cross_dataset/tables/match_lloyd25.csv (qgjets150 and qgfeat7 rows) and docs/ASSUMPTIONS.md A66-A71. Medians over 3 seeds.
+jets:
+  setup: "1,900,000 simulated training jets, each turned into numbers in two ways (50 strongest particles = 150 features, or 7 summary measurements), 3 seeds, test set 50,000 jets"
+  table:
+    - {version: "50 particles", k: "1,024",  e_ours: "2.95", e_auth: "2.98", o_passes: "2.97", e_scans: "2.85", o_scans: "1.67"}
+    - {version: "50 particles", k: "4,096",  e_ours: "1.96", e_auth: "1.88", o_passes: "1.91", e_scans: "1.89", o_scans: "1.24"}
+    - {version: "50 particles", k: "16,384", e_ours: "1.52", e_auth: "1.27", o_passes: "1.05", e_scans: "1.47", o_scans: "0.22", censored: true}
+    - {version: "7 numbers",    k: "1,024",  e_ours: "1.29", e_auth: "1.38", o_passes: "1.22", e_scans: "1.29", o_scans: "0.54", censored: true}
+    - {version: "7 numbers",    k: "4,096",  e_ours: "1.68", e_auth: "1.76", o_passes: "1.72", e_scans: "1.67", o_scans: "0.96"}
+    - {version: "7 numbers",    k: "16,384", e_ours: "2.81", e_auth: "2.63", o_passes: "2.76", e_scans: "2.78", o_scans: "0.39"}
+  points:
+    - "e-means matches Lloyd@25 in a median of about 1.3 to 3.0 passes, and our implementation agrees with the authors' within 0.5% at every budget."
+    - "o-means needs a similar number of passes with less distance work. The saving is largest at k = 16,384, where its index compares the smallest share of the centroids."
+    - "The cost depends on how a jet is turned into numbers: about 1.0 to 2.9 passes across five choices at k = 4,096."
+    - "Matching Lloyd's error did not mean finding Lloyd's clusters. The clusters mostly sort jets by how many particles they contain."
+  caveats:
+    - "Simulated jets from one event generator, 3 seeds, one machine. No significance tests."
+    - "The trend with k goes in opposite directions in the two versions, and we do not know why."
+    - "The o-means index settings change with k, so its savings across k mix two effects."

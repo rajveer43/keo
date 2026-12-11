@@ -1,4 +1,5 @@
 """CaloChallenge-style pipeline pieces (A62-A63): a pre-split source with a label vector, and the log1p / fraction transforms."""
+
 import hashlib
 import json
 import sys
@@ -36,8 +37,13 @@ def _write(path, n, d=6, seed=0, id0=0, zero_rows=(), dup_of=None):
 
 
 def _spec(tmp_path, **kw):
-    base = dict(source=str(tmp_path / "tr.hdf5"), eval_source=str(tmp_path / "ev.hdf5"), out=str(tmp_path / "o.hdf5"),
-                key="showers", energy_key="incident_energies")
+    base = dict(
+        source=str(tmp_path / "tr.hdf5"),
+        eval_source=str(tmp_path / "ev.hdf5"),
+        out=str(tmp_path / "o.hdf5"),
+        key="showers",
+        energy_key="incident_energies",
+    )
     base.update(kw)
     return ConvertSpec(**base)
 
@@ -72,8 +78,19 @@ def test_cli_eval_source_and_energy_key(tmp_path):
     _write(tmp_path / "tr.hdf5", 30)
     _write(tmp_path / "ev.hdf5", 8, seed=4, id0=900)
     out = tmp_path / "cli.hdf5"
-    rc = cli.main([str(tmp_path / "tr.hdf5"), "--eval-source", str(tmp_path / "ev.hdf5"), "--key", "showers",
-                   "--energy-key", "incident_energies", "--out", str(out)])
+    rc = cli.main(
+        [
+            str(tmp_path / "tr.hdf5"),
+            "--eval-source",
+            str(tmp_path / "ev.hdf5"),
+            "--key",
+            "showers",
+            "--energy-key",
+            "incident_energies",
+            "--out",
+            str(out),
+        ]
+    )
     assert rc == 0
     with h5py.File(out, "r") as f:
         assert f["train"].shape == (30, 6) and f["test"].shape == (8, 6) and f["test_energy"].shape == (8,)
@@ -87,18 +104,48 @@ def test_single_source_unchanged_and_old_attribute_layout_kept(tmp_path):
     src = tmp_path / "x.csv"
     df.to_csv(src, index=False)
     rep = convert(ConvertSpec(source=str(src), out=str(tmp_path / "o.hdf5"), seed=2))
-    assert list(rep) == ["source", "format", "rows_in", "d", "rows_dropped_non_finite", "rows_used", "n_train", "n_test",
-                         "seed", "test_fraction", "features"]
+    assert list(rep) == [
+        "source",
+        "format",
+        "rows_in",
+        "d",
+        "rows_dropped_non_finite",
+        "rows_used",
+        "n_train",
+        "n_test",
+        "seed",
+        "test_fraction",
+        "features",
+    ]
     with h5py.File(tmp_path / "o.hdf5", "r") as f:
         assert set(f.keys()) == {"train", "test"}
-        assert set(json.loads(f.attrs["spec"])) == {"source", "fmt", "key", "columns", "exclude", "list_len", "pad_value",
-                                                    "test_fraction", "seed", "max_rows", "header"}
+        assert set(json.loads(f.attrs["spec"])) == {
+            "source",
+            "fmt",
+            "key",
+            "columns",
+            "exclude",
+            "list_len",
+            "pad_value",
+            "test_fraction",
+            "seed",
+            "max_rows",
+            "header",
+        }
 
 
 def test_single_source_with_energy_key_splits_labels_with_rows(tmp_path):
     X, E = _write(tmp_path / "tr.hdf5", 60, seed=5)
-    convert(ConvertSpec(source=str(tmp_path / "tr.hdf5"), out=str(tmp_path / "o.hdf5"), key="showers",
-                        energy_key="incident_energies", test_fraction=0.25, seed=1))
+    convert(
+        ConvertSpec(
+            source=str(tmp_path / "tr.hdf5"),
+            out=str(tmp_path / "o.hdf5"),
+            key="showers",
+            energy_key="incident_energies",
+            test_fraction=0.25,
+            seed=1,
+        )
+    )
     with h5py.File(tmp_path / "o.hdf5", "r") as f:
         for side in ("train", "test"):
             ids = f[side][:, 0].astype(int) - 1
@@ -123,12 +170,21 @@ def test_conversion_is_byte_identical_in_different_folders(tmp_path):
         base.mkdir(parents=True)
         _write(base / "tr.hdf5", 30, seed=7)
         _write(base / "ev.hdf5", 9, seed=8, id0=300)
-        convert(ConvertSpec(source=str(base / "tr.hdf5"), eval_source=str(base / "ev.hdf5"), out=str(base / "o.hdf5"),
-                            key="showers", energy_key="incident_energies"))
+        convert(
+            ConvertSpec(
+                source=str(base / "tr.hdf5"),
+                eval_source=str(base / "ev.hdf5"),
+                out=str(base / "o.hdf5"),
+                key="showers",
+                energy_key="incident_energies",
+            )
+        )
         digests.append(hashlib.sha256((base / "o.hdf5").read_bytes()).hexdigest())
     assert digests[0] == digests[1]
     with h5py.File(tmp_path / "one" / "o.hdf5", "r") as f:
-        assert "/" not in json.loads(f.attrs["spec"])["source"] and "/" not in json.loads(f.attrs["spec"])["eval_source"]
+        assert (
+            "/" not in json.loads(f.attrs["spec"])["source"] and "/" not in json.loads(f.attrs["spec"])["eval_source"]
+        )
 
 
 # ---------------------------------------------------------------- transforms
@@ -167,13 +223,34 @@ def _prepared(tmp_path, monkeypatch, **over):
     Xe, Ee = _write(tmp_path / "ev.hdf5", 40, seed=12, id0=10_000, zero_rows=(5,), dup_of=dup)
     # a duplicated row carries its own energy label in the eval file; that is fine, the row is dropped
     out = tmp_path / "calo.hdf5"
-    convert(ConvertSpec(source=str(tmp_path / "tr.hdf5"), eval_source=str(tmp_path / "ev.hdf5"), out=str(out),
-                        key="showers", energy_key="incident_energies"))
-    raw = {"name": "calotoy", "source": {"type": "local", "filename": out.name, "format": "hdf5", "train_key": "train",
-                                         "eval_key": "test", "train_energy_key": "train_energy",
-                                         "eval_energy_key": "test_energy"},
-           "d": 6, "n_train": 120, "n_eval": 40, "normalize": False, "standardize": True, "transform": "log1p",
-           "dedup_keep_all_zero": True}
+    convert(
+        ConvertSpec(
+            source=str(tmp_path / "tr.hdf5"),
+            eval_source=str(tmp_path / "ev.hdf5"),
+            out=str(out),
+            key="showers",
+            energy_key="incident_energies",
+        )
+    )
+    raw = {
+        "name": "calotoy",
+        "source": {
+            "type": "local",
+            "filename": out.name,
+            "format": "hdf5",
+            "train_key": "train",
+            "eval_key": "test",
+            "train_energy_key": "train_energy",
+            "eval_energy_key": "test_energy",
+        },
+        "d": 6,
+        "n_train": 120,
+        "n_eval": 40,
+        "normalize": False,
+        "standardize": True,
+        "transform": "log1p",
+        "dedup_keep_all_zero": True,
+    }
     raw.update(over)
     cfg = parse_dataset_config(raw)
     monkeypatch.setattr(prep_mod, "dataset_file", lambda c: out)
@@ -220,8 +297,14 @@ def test_prepare_is_deterministic(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------- config
 def test_config_transform_energy_and_shared_folder():
-    base = {"name": "t", "d": 3, "n_train": 5, "n_eval": 2, "normalize": False,
-            "source": {"type": "local", "filename": "x.hdf5", "format": "hdf5", "train_key": "train", "eval_key": "test"}}
+    base = {
+        "name": "t",
+        "d": 3,
+        "n_train": 5,
+        "n_eval": 2,
+        "normalize": False,
+        "source": {"type": "local", "filename": "x.hdf5", "format": "hdf5", "train_key": "train", "eval_key": "test"},
+    }
     cfg = parse_dataset_config(base)
     assert cfg.transform == "none" and cfg.source.train_energy_key == "" and cfg.source.data_dir == ""
     with pytest.raises(ConfigError, match="transform"):
@@ -236,8 +319,13 @@ def test_data_dir_lets_variants_share_one_file(tmp_path, monkeypatch):
     import keo.data.download as dl
 
     monkeypatch.setattr(dl, "data_dir", lambda: tmp_path)
-    base = {"d": 3, "n_train": 5, "n_eval": 2, "normalize": False,
-            "source": {"type": "local", "filename": "x.hdf5", "format": "hdf5", "train_key": "train", "eval_key": "test"}}
+    base = {
+        "d": 3,
+        "n_train": 5,
+        "n_eval": 2,
+        "normalize": False,
+        "source": {"type": "local", "filename": "x.hdf5", "format": "hdf5", "train_key": "train", "eval_key": "test"},
+    }
     a = parse_dataset_config({**base, "name": "main"})
     b = parse_dataset_config({**base, "name": "variant", "source": {**base["source"], "data_dir": "main"}})
     assert dl.dataset_file(a) == dl.dataset_file(b) == tmp_path / "main" / "x.hdf5"
@@ -256,7 +344,11 @@ def test_keep_all_zero_keeps_repeated_zero_rows_but_still_dedups_others():
     train = np.array([[0.0, 0.0], [1.0, 2.0]])
     ev = np.array([[0.0, 0.0], [0.0, 0.0], [1.0, 2.0], [3.0, 4.0], [3.0, 4.0]])
     keep, rep = dedup_eval_against_train(train, ev, keep_all_zero=True)
-    assert keep.tolist() == [0, 1, 3] and rep["eval_removed_present_in_train"] == 1 and rep["eval_removed_internal_duplicates"] == 1
+    assert (
+        keep.tolist() == [0, 1, 3]
+        and rep["eval_removed_present_in_train"] == 1
+        and rep["eval_removed_internal_duplicates"] == 1
+    )
     keep, _ = dedup_eval_against_train(train, ev, keep_all_zero=False)
     assert keep.tolist() == [3]
 
@@ -265,13 +357,34 @@ def test_keep_all_zero_keeps_repeated_zero_rows_but_still_dedups_others():
 def test_run_entry_can_be_restricted_to_some_k_and_old_identities_do_not_change():
     from keo.bench.experiment import BASELINE_REF_KEY, expand, parse_experiment_config
 
-    ds = parse_dataset_config({"name": "t", "d": 8, "n_train": 100_000, "n_eval": 10, "normalize": False,
-                               "source": {"type": "local", "filename": "x.hdf5", "format": "hdf5", "train_key": "train",
-                                          "eval_key": "test"}})
-    raw = {"name": "e", "dataset": "t", "n": [None], "k": [256, 1024], "seeds": [0],
-           "runs": [{"algo": "lloyd", "budgets": [1, 25]},
-                    {"algo": "omeans", "budgets": [1], "params": {"cell_size": 8}, "k": [256]},
-                    {"algo": "omeans", "budgets": [1], "params": {"cell_size": 32}, "k": [1024]}]}
+    ds = parse_dataset_config(
+        {
+            "name": "t",
+            "d": 8,
+            "n_train": 100_000,
+            "n_eval": 10,
+            "normalize": False,
+            "source": {
+                "type": "local",
+                "filename": "x.hdf5",
+                "format": "hdf5",
+                "train_key": "train",
+                "eval_key": "test",
+            },
+        }
+    )
+    raw = {
+        "name": "e",
+        "dataset": "t",
+        "n": [None],
+        "k": [256, 1024],
+        "seeds": [0],
+        "runs": [
+            {"algo": "lloyd", "budgets": [1, 25]},
+            {"algo": "omeans", "budgets": [1], "params": {"cell_size": 8}, "k": [256]},
+            {"algo": "omeans", "budgets": [1], "params": {"cell_size": 32}, "k": [1024]},
+        ],
+    }
     exp = parse_experiment_config(raw)
     got = sorted((u.k, u.spec.algo, u.spec.params.get("cell_size")) for u in expand(exp, ds).units)
     assert got == [(256, "lloyd", None), (256, "omeans", 8), (1024, "lloyd", None), (1024, "omeans", 32)]

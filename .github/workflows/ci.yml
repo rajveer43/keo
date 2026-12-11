@@ -21,3 +21,13 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install -e . pytest pytest-cov
       - run: .venv/bin/pytest
+
+  lint:
+    runs-on: ubuntu-latest
+    name: lint (black, flake8)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      # keep these two versions in step with the dev group in pyproject.toml
+      - run: uvx black@26.12.0 --check --diff .
+      - run: uvx flake8@7.5.0

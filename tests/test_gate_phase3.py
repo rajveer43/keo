@@ -51,6 +51,8 @@ def test_emeans_3_epochs_matches_or_beats_lloyd25(smoke_data):
     print(" epochs |   test MSE                      |   train MSE")
     for T in EPOCHS:
         a, b = np.array(rel[T]), np.array(rel_tr[T])
-        print(f"   {T:>4} | {np.median(a):+8.3%} [{a.min():+7.3%}, {a.max():+7.3%}] | "
-              f"{np.median(b):+8.3%} [{b.min():+7.3%}, {b.max():+7.3%}]")
+        print(
+            f"   {T:>4} | {np.median(a):+8.3%} [{a.min():+7.3%}, {a.max():+7.3%}] | "
+            f"{np.median(b):+8.3%} [{b.min():+7.3%}, {b.max():+7.3%}]"
+        )
     assert np.median(rel[3]) <= TOL

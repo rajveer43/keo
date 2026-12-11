@@ -30,8 +30,14 @@ def is_available(gpu: bool = False) -> tuple[bool, str]:
         ver = "unknown"
     if gpu:
         n = int(probe().get("num_gpus", 0))
-        return (n > 0, f"faiss-cpu {ver}; {n} GPU(s) visible to faiss" if n else
-                f"faiss-cpu {ver} has no GPU support / no GPU visible (needs faiss-gpu on a CUDA machine)")
+        return (
+            n > 0,
+            (
+                f"faiss-cpu {ver}; {n} GPU(s) visible to faiss"
+                if n
+                else f"faiss-cpu {ver} has no GPU support / no GPU visible (needs faiss-gpu on a CUDA machine)"
+            ),
+        )
     return True, f"faiss-cpu {ver} (isolated worker process)"
 
 
@@ -64,7 +70,8 @@ class FaissLloyd:
 
         res, centroids, _ = run_worker(
             {"algo": "kmeans", "k": k, "niter": iters, "seed": seed, "threads": self.threads, "gpu": self.gpu},
-            X=X, init=init_centroids,
+            X=X,
+            init=init_centroids,
         )
         assert centroids is not None
         obj = np.asarray(res["obj"], dtype=np.float64)  # sum of squared distances at each iteration's assignment

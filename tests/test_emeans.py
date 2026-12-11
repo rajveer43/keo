@@ -115,8 +115,14 @@ def test_revival_split_fires_and_prevents_dead_clusters():
 
 def test_ablation_flags_run_and_validate():
     X = blobs()
-    for kw in (dict(cosine=False), dict(revival="resample"), dict(revival="off"),
-               dict(finalize="exact_pass"), dict(finalize="none"), dict(init="kmeanspp")):
+    for kw in (
+        dict(cosine=False),
+        dict(revival="resample"),
+        dict(revival="off"),
+        dict(finalize="exact_pass"),
+        dict(finalize="none"),
+        dict(init="kmeanspp"),
+    ):
         r = EMeans(**kw).fit(X, 10, Budget(epochs=2), seed=0)
         assert np.isfinite(r.centroids).all() and r.centroids.shape == (10, X.shape[1])
     with pytest.raises(ValueError):

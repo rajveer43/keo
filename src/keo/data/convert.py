@@ -47,14 +47,24 @@ class ConvertSpec:
     seed: int = 0
     max_rows: Optional[int] = None  # take a seeded random subset of this many rows before splitting
     header: bool = True  # CSV only; False names the columns "0", "1", ...
-    eval_source: Optional[str] = None  # a second, already-held-out file: becomes `test` unchanged (test_fraction ignored)
-    energy_key: Optional[str] = None  # HDF5 key of a per-row vector (e.g. incident energy) saved as train_energy/test_energy
+    eval_source: Optional[str] = (
+        None  # a second, already-held-out file: becomes `test` unchanged (test_fraction ignored)
+    )
+    energy_key: Optional[str] = (
+        None  # HDF5 key of a per-row vector (e.g. incident energy) saved as train_energy/test_energy
+    )
 
 
 def infer_format(path: Path) -> str:
     name = path.name.lower()
-    for ext, fmt in ((".csv", "csv"), (".csv.gz", "csv"), (".parquet", "parquet"), (".pq", "parquet"),
-                     (".h5", "hdf5"), (".hdf5", "hdf5")):
+    for ext, fmt in (
+        (".csv", "csv"),
+        (".csv.gz", "csv"),
+        (".parquet", "parquet"),
+        (".pq", "parquet"),
+        (".h5", "hdf5"),
+        (".hdf5", "hdf5"),
+    ):
         if name.endswith(ext):
             return fmt
     raise ConvertError(f"cannot infer the format of {path.name}; pass fmt= one of {SUPPORTED}")
@@ -172,7 +182,12 @@ def convert(spec: ConvertSpec) -> dict[str, Any]:
     fmt = spec.fmt or infer_format(src)
 
     X, names, E, dropped = _load_side(spec, src, fmt)
-    rep: dict[str, Any] = {"source": src.name, "format": fmt, "rows_in": int(X.shape[0] + dropped), "d": int(X.shape[1])}
+    rep: dict[str, Any] = {
+        "source": src.name,
+        "format": fmt,
+        "rows_in": int(X.shape[0] + dropped),
+        "d": int(X.shape[1]),
+    }
     rep["rows_dropped_non_finite"] = dropped
 
     if ev_src is not None:
@@ -185,9 +200,16 @@ def convert(spec: ConvertSpec) -> dict[str, Any]:
         if names_t != names:
             raise ConvertError("train and eval sources have different feature columns")
         rep["rows_used"] = int(X.shape[0])
-        rep.update(n_train=int(X.shape[0]), n_test=int(Xt.shape[0]), seed=spec.seed, features=names,
-                   eval_source=ev_src.name, eval_rows_in=int(Xt.shape[0] + dropped_t),
-                   eval_rows_dropped_non_finite=dropped_t, test_fraction_ignored=True)
+        rep.update(
+            n_train=int(X.shape[0]),
+            n_test=int(Xt.shape[0]),
+            seed=spec.seed,
+            features=names,
+            eval_source=ev_src.name,
+            eval_rows_in=int(Xt.shape[0] + dropped_t),
+            eval_rows_dropped_non_finite=dropped_t,
+            test_fraction_ignored=True,
+        )
         train, test = X.astype(np.float32), Xt.astype(np.float32)
         train_e = E.astype(np.float32) if E is not None else None
         test_e = Et.astype(np.float32) if Et is not None else None
@@ -206,8 +228,13 @@ def convert(spec: ConvertSpec) -> dict[str, Any]:
         train, test = X[train_idx].astype(np.float32), X[test_idx].astype(np.float32)
         train_e = E[train_idx].astype(np.float32) if E is not None else None
         test_e = E[test_idx].astype(np.float32) if E is not None else None
-        rep.update(n_train=int(train.shape[0]), n_test=int(test.shape[0]), seed=spec.seed,
-                   test_fraction=spec.test_fraction, features=names)
+        rep.update(
+            n_train=int(train.shape[0]),
+            n_test=int(test.shape[0]),
+            seed=spec.seed,
+            test_fraction=spec.test_fraction,
+            features=names,
+        )
     if spec.energy_key is not None:
         rep["energy_key"] = spec.energy_key
 

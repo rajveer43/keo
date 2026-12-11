@@ -8,6 +8,7 @@ at or below 0 at the smallest budget is "censored": its value is that budget, an
 Writes results/cross_dataset/tables/match_lloyd25.csv and prints one table per dataset group. Groups are never pooled
 (docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), calorimeter voxel energies (CaloChallenge), and jet data (Quark-Gluon).
 """
+
 from __future__ import annotations
 
 import sys
@@ -57,12 +58,38 @@ def table(df: pd.DataFrame) -> pd.DataFrame:
             if p is not None and q is not None:
                 per_seed.append((p[0], q[0], p[1]))
         if not per_seed:
-            out.append(dict(dataset=ds, n=n, k=k, algo=algo, backend=backend, seeds_matched=0, seeds_censored=0, seeds=g.seed.nunique()))
+            out.append(
+                dict(
+                    dataset=ds,
+                    n=n,
+                    k=k,
+                    algo=algo,
+                    backend=backend,
+                    seeds_matched=0,
+                    seeds_censored=0,
+                    seeds=g.seed.nunique(),
+                )
+            )
             continue
         a = np.array(per_seed)
-        out.append(dict(dataset=ds, n=n, k=k, algo=algo, backend=backend, seeds_matched=len(a), seeds_censored=int(a[:, 2].sum()), seeds=g.seed.nunique(),
-                        passes_med=np.median(a[:, 0]), passes_min=a[:, 0].min(), passes_max=a[:, 0].max(),
-                        scans_med=np.median(a[:, 1]), scans_min=a[:, 1].min(), scans_max=a[:, 1].max()))
+        out.append(
+            dict(
+                dataset=ds,
+                n=n,
+                k=k,
+                algo=algo,
+                backend=backend,
+                seeds_matched=len(a),
+                seeds_censored=int(a[:, 2].sum()),
+                seeds=g.seed.nunique(),
+                passes_med=np.median(a[:, 0]),
+                passes_min=a[:, 0].min(),
+                passes_max=a[:, 0].max(),
+                scans_med=np.median(a[:, 1]),
+                scans_min=a[:, 1].min(),
+                scans_max=a[:, 1].max(),
+            )
+        )
     res = pd.DataFrame(out)
     res["group"] = res["dataset"].map(group_of)  # appended last: the columns that already existed keep their positions
     return res

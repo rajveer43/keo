@@ -10,8 +10,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 pytest.importorskip("matplotlib")
 pytest.importorskip("pandas")
 
-from qg_cluster_eval import (greedy_match_share, group_gaps, held_out_information, one_jet_clusters, particle_groups,  # noqa: E402
-                             variance_explained)
+from qg_cluster_eval import (  # noqa: E402 (after the importorskip lines)
+    greedy_match_share,
+    group_gaps,
+    held_out_information,
+    one_jet_clusters,
+    particle_groups,  # noqa: E402
+    variance_explained,
+)
 
 
 def test_matched_share_ignores_cluster_numbers():
