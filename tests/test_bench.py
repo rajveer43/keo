@@ -1,6 +1,7 @@
 """Benchmark engine: schema, store, experiment expansion, runner (resume, failures, baselines), CLI. Synthetic data only."""
 
 import json
+import sys
 
 import h5py
 import numpy as np
@@ -276,6 +277,7 @@ def test_official_lloyd_baseline_fills_the_official_relative_columns(ds, tmp_pat
     assert abs(off.rel_test_vs_lloyd25_ref) < 5e-3  # Faiss Lloyd ~ reference Lloyd (Phase 2 parity)
 
 
+@pytest.mark.skipif(sys.version_info < (3, 10), reason="official e-means needs Python >= 3.10")
 def test_official_emeans_rows_are_flagged_official_and_adapter_recorded(ds, tmp_path):
     e = exp_cfg(runs=[{"algo": "emeans", "backend": "official", "budgets": [2]}], seeds=[0])
     out = tmp_path / "o"

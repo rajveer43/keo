@@ -1,5 +1,7 @@
 """Figure generation: files, CSV table twins trace to stored rows, graceful skips, CLI errors. Synthetic data only."""
 
+import sys
+
 import h5py
 import matplotlib.image as mpimg
 import numpy as np
@@ -111,12 +113,14 @@ def test_parity_pairs_same_seed_and_budget(results, tmp_path):
     make_figures(df, tmp_path, "figtest", only=("parity",))
     # round_trip: pandas' default fast float parser can be 1 ulp off, which near-zero differences amplify past rtol
     tw = pd.read_csv(tmp_path / "parity.csv", float_precision="round_trip")
-    assert set(tw.algo) == {"lloyd", "emeans"}
+    # The official e-means needs Python >= 3.10; on 3.8 and 3.9 only Lloyd has an official run to pair with.
+    algos = {"lloyd", "emeans"} if sys.version_info >= (3, 10) else {"lloyd"}
+    assert set(tw.algo) == algos
     np.testing.assert_allclose(tw.diff_test_pct, 100 * (tw.test_mse - tw.test_mse_off) / tw.test_mse_off, rtol=1e-9)
     # NOTE: no agreement threshold here. On this n=2-3k toy the reference and official e-means differ by up to ~2 % on test
     # error (Lloyd agrees to ~1e-5). The 0.5 % agreement was shown at GloVe scale (tests/test_gate_phase5.py); this
     # test only checks that the figure pairs the right rows and computes the difference correctly.
-    assert np.isfinite(tw.diff_test_pct).all() and len(tw) == 8  # (2 grid cells x 2 seeds) x {K@25, E@2}
+    assert np.isfinite(tw.diff_test_pct).all() and len(tw) == 4 * len(algos)  # (2 grid cells x 2 seeds) x {K@25, E@2}
     assert (tw[tw.algo == 'lloyd'].diff_test_pct.abs() < 1e-2).all()  # same init + deterministic Lloyd -> same answer
 
 
