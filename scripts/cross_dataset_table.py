@@ -6,7 +6,7 @@ For every seed, the point where relative test MSE vs the reference Lloyd@25 firs
 interpolation over the budgets; the table reports the median over seeds (min/max alongside). A seed that is already
 at or below 0 at the smallest budget is "censored": its value is that budget, an upper bound (see seeds_censored).
 Writes results/cross_dataset/tables/match_lloyd25.csv and prints one table per dataset group. Groups are never pooled
-(docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), calorimeter voxel energies (CaloChallenge), and jet data (Quark-Gluon).
+(docs/ASSUMPTIONS.md A59): embeddings, tabular physics features (HIGGS), calorimeter voxel energies (CaloChallenge), and jet data (Quark-Gluon, Top Quark Tagging).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def group_of(dataset: str) -> str:
         return "calorimeter voxel energies"
     if dataset.startswith("higgs"):
         return "tabular physics features"
-    if dataset.startswith("qg"):
+    if dataset.startswith(("qg", "top")):
         return "jet data"
     return "embeddings"
 

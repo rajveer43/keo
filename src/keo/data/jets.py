@@ -70,10 +70,10 @@ def centre(X: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     return pt, dy, dphi
 
 
-def constituent_vectors(X: np.ndarray, n_keep: int, physical: bool = False) -> np.ndarray:
+def constituent_vectors(X: np.ndarray, n_keep: int, physical: bool = False, radius: float = JET_RADIUS) -> np.ndarray:
     """The `n_keep` highest-pT particles of each jet as (pT term, dy, dphi) triples, float32 (n, 3 * n_keep).
 
-    Default: (log1p(pT in GeV), dy, dphi). physical=True: (pT share of the jet, dy / R, dphi / R) with R = 0.4.
+    Default: (log1p(pT in GeV), dy, dphi). physical=True: (pT share of the jet, dy / R, dphi / R) with R = `radius` (0.4 for the Quark-Gluon jets).
     Ties in pT keep the source order. Slots without a particle are all zero.
     """
     if n_keep < 1:
@@ -83,7 +83,7 @@ def constituent_vectors(X: np.ndarray, n_keep: int, physical: bool = False) -> n
     order = np.argsort(-pt, axis=1, kind="stable")[:, :n_keep]
     cols = [np.take_along_axis(a, order, axis=1) for a in (pt, dy, dphi)]
     if physical:
-        cols = [cols[0] / total, cols[1] / JET_RADIUS, cols[2] / JET_RADIUS]
+        cols = [cols[0] / total, cols[1] / radius, cols[2] / radius]
     else:
         cols[0] = np.log1p(cols[0])
     out = np.zeros((pt.shape[0], n_keep, 3), dtype=np.float32)
@@ -91,7 +91,7 @@ def constituent_vectors(X: np.ndarray, n_keep: int, physical: bool = False) -> n
     return out.reshape(pt.shape[0], 3 * n_keep)
 
 
-def summary_vectors(X: np.ndarray) -> np.ndarray:
+def summary_vectors(X: np.ndarray, radius: float = JET_RADIUS) -> np.ndarray:
     """Seven numbers per jet from all its particles (SUMMARY_FEATURES), float32 (n, 7). Particles are taken massless."""
     pt, dy, dphi = centre(X)
     total = pt.sum(axis=1)
@@ -109,7 +109,7 @@ def summary_vectors(X: np.ndarray) -> np.ndarray:
         mass,
         (z * dr).sum(axis=1),
         np.sqrt((pt * pt).sum(axis=1)) / total,
-        (z * np.sqrt(dr / JET_RADIUS)).sum(axis=1),
+        (z * np.sqrt(dr / radius)).sum(axis=1),
         z.max(axis=1),
     ]
     return np.stack(cols, axis=1).astype(np.float32)

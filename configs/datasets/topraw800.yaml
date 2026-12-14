@@ -1,0 +1,32 @@
+# Top Quark Tagging jets, published columns as they are (topraw800): 200 slots x (E, PX, PY, PZ) = 800 numbers per jet.
+# This is the literal "padded, flattened constituent 4-momenta" of issue #7, kept as a SENSITIVITY check on the
+# primary vector (topjets150). Same source, split and generator as topfeat7 (see that file for the description and the DOI).
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A72. Vector recipes: A73.
+# The columns are copied from the source unchanged (float32, lab-frame GeV, interleaved E_0, PX_0, PY_0, PZ_0, E_1, ...),
+# padded with zeros (median 48 of 200 slots are real). Every jet points in its own direction, and z-scoring gives the
+# rarely filled high slots the same weight as the leading ones (max |z| is large, A74). Z-scored with train-only statistics (A60).
+# Rebuild: python scripts/fetch_top_tagging.py && python scripts/build_top_jets.py --variant topraw800
+# sha256 is the built file's, trust-on-first-use (A31).
+# Side arrays: label (0 QCD, 1 top) and nconst (constituents in the jet). They are never features.
+name: topraw800
+description: Top Quark Tagging jets, 200 x (E, PX, PY, PZ) as published, z-score
+source:
+  type: local
+  filename: topraw800.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "3844be72dc7498c091311190f5b98fef1ab73049c4586427f7341827bd42fdf8"
+  expected_bytes: 5172857288
+d: 800
+n_train: 1211000
+n_eval: 404000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [4096]
+n_subset_grid: [null]
+min_points_per_cluster: 8
