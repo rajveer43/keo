@@ -1,0 +1,32 @@
+# Top Quark Tagging jets, centred constituents (topjets150): 50 particles x 3 numbers per jet (the padded-constituents
+# choice of issue #7). Same source, split and generator as topfeat7 (see that file for the description and the DOI).
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A72. Vector recipes: A73.
+# The source lists constituents by descending pT (checked on every jet, A74). Jet centre = pT-weighted mean pseudorapidity
+# and circular mean phi over all particles; each of the first 50 particles becomes (log1p(pT/GeV), d_eta, d_phi); empty
+# slots are all zero; the 4 numbers (E, PX, PY, PZ) of the source are NOT used, because a raw 4-vector carries the
+# jet's direction and k-means would group jets by where they flew (topraw800 shows that). Z-scored with train-only statistics (A60).
+# Rebuild: python scripts/fetch_top_tagging.py && python scripts/build_top_jets.py --variant topjets150
+# sha256 is the built file's, trust-on-first-use (A31).
+# Side arrays: label (0 QCD, 1 top) and nconst (constituents before the cut at 50). They are never features.
+name: topjets150
+description: Top Quark Tagging jets, 50 centred constituents (log1p pT, d_eta, d_phi), z-score
+source:
+  type: local
+  filename: topjets150.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "7d3dc7d1a932f46a4947ff162bfacb63cf72f5d0dcc319ffdd9def6278cd4e01"
+  expected_bytes: 973853192
+d: 150
+n_train: 1211000
+n_eval: 404000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [1024, 4096, 16384]
+n_subset_grid: [null]
+min_points_per_cluster: 8

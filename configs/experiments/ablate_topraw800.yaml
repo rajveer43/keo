@@ -1,0 +1,15 @@
+# Sensitivity check for the Top Quark Tagging vector recipe (issue #7, A73): the published 200 x (E, PX, PY, PZ) columns as they are.
+# k = 4096, 3 seeds, reference backend only. Judged against its OWN Lloyd@25; MSE values of different recipes are not comparable.
+# 160 of the 800 features are constant and one feature, filled in only 3 training jets, reaches z = 1,632 (A74): read the result with that in mind. o-means: library defaults (A69, A75).
+name: ablate_topraw800
+dataset: topraw800
+n: [null]
+k: [4096]
+seeds: [0, 1, 2]
+baseline_iterations: 25
+warmup: true
+train_eval_subset: 200000
+runs:
+  - {algo: lloyd,  backend: reference, budgets: [1, 2, 3, 5, 10, 25]}
+  - {algo: emeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}
+  - {algo: omeans, backend: reference, budgets: [1, 1.5, 2, 3, 5, 8, 12.8], params: {recipe: official}}

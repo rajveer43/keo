@@ -1,0 +1,35 @@
+# Top Quark Tagging jets, summary vector (topfeat7): 7 numbers per jet (the engineered-features choice of issue #7).
+# Kasieczka, Plehn et al., "Top Quark Tagging Reference Dataset", Zenodo 2603256 (DOI 10.5281/zenodo.2603256, CC BY 4.0).
+# Simulated top-quark jets (hadronic decay) and QCD jets, Pythia8 + Delphes (ATLAS-style card), anti-kT R = 0.8,
+# jet pT 550-650 GeV, |eta| < 2, up to 200 massless constituents, about 50 % top. Source files train.h5 (1,211,000 jets)
+# and test.h5 (404,000 jets), md5s in scripts/fetch_top_tagging.py; val.h5 is not used.
+# Jet data, not embeddings: report separately (docs/ASSUMPTIONS.md A59). Source and split: A72. Vector recipes: A73.
+# From all particles of the centred jet: number of particles, scalar sum pT, invariant mass, width sum z*dR, pTD
+# sqrt(sum pT^2)/sum pT, Les Houches angularity sum z*sqrt(dR/0.8), largest z. z = pT/sum pT. These are the seven
+# features of qgfeat7 (A67) with the radius changed from 0.4 to 0.8. Features are z-scored with train-only statistics (A60).
+# Rebuild: python scripts/fetch_top_tagging.py && python scripts/build_top_jets.py --variant topfeat7
+# sha256 is the built file's, trust-on-first-use (A31). The published train file is `train`; the published test file is
+# held out and prepare() splits it 50/50 into validation and test.
+# Side arrays: label (0 QCD, 1 top) and nconst (constituents in the jet). They are never features.
+name: topfeat7
+description: Top Quark Tagging jets, 7 summary features, z-score
+source:
+  type: local
+  filename: topfeat7.hdf5
+  format: hdf5
+  train_key: train
+  eval_key: test
+  side_arrays: [label, nconst]
+  sha256: "23ede8d9a81c74fb367ae13c8de6b761311c34233962884ceb5b599e223f0832"
+  expected_bytes: 50073192
+d: 7
+n_train: 1211000
+n_eval: 404000
+normalize: false
+standardize: true
+split:
+  val_fraction: 0.5
+  seed: 0
+k_grid: [1024, 4096, 16384]
+n_subset_grid: [null]
+min_points_per_cluster: 8

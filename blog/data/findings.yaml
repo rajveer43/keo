@@ -90,3 +90,27 @@ jets:
     - "Simulated jets from one event generator, 3 seeds, one machine. No significance tests."
     - "The trend with k goes in opposite directions in the two versions, and we do not know why."
     - "The o-means index settings change with k, so its savings across k mix two effects."
+
+# Top Quark Tagging jets are jet data, not embeddings: reported on their own, never pooled with the tables above.
+# Source: results/cross_dataset/tables/match_lloyd25.csv (topjets150 and topfeat7 rows), results/ablate_topraw800 and docs/ASSUMPTIONS.md A72-A75. Medians over 3 seeds.
+# c flags: the number of seeds (of 3) that were already at or below Lloyd@25 at 1 pass; those count as 1 pass, so the value is an upper bound.
+topjets:
+  setup: "1,211,000 simulated training jets (half from top quarks, half ordinary QCD jets), each turned into numbers in two ways (50 strongest particles = 150 features, or 7 summary measurements), 3 seeds, test set 199,239 jets"
+  table:
+    - {version: "50 particles", k: "1,024",  e_ours: "1.40", e_auth: "1.36", o_passes: "1.44", e_scans: "1.37", o_scans: "1.01"}
+    - {version: "50 particles", k: "4,096",  e_ours: "1.09", e_auth: "1.03", o_passes: "1.00", e_scans: "1.07", o_scans: "0.59", o_c: true}
+    - {version: "50 particles", k: "16,384", e_ours: "1.00", e_auth: "1.00", o_passes: "1.00", e_scans: "0.97", o_scans: "0.19", e_c: true, ea_c: true, o_c: true}
+    - {version: "7 numbers",    k: "1,024",  e_ours: "1.49", e_auth: "1.40", o_passes: "1.61", e_scans: "1.48", o_scans: "0.70"}
+    - {version: "7 numbers",    k: "4,096",  e_ours: "2.16", e_auth: "2.24", o_passes: "2.15", e_scans: "2.15", o_scans: "1.17"}
+    - {version: "7 numbers",    k: "16,384", e_ours: "2.58", e_auth: "2.20", o_passes: "2.61", e_scans: "2.56", o_scans: "0.39"}
+  points:
+    - "e-means matches Lloyd@25 in a median of about 1.0 to 2.6 passes, and our implementation agrees with the authors' within 0.28% at every budget."
+    - "o-means needs a similar number of passes with less distance work, and the saving grows with k: 0.19 full scans against 0.97 for e-means at k = 16,384 on the 50-particle version."
+    - "With 12.8 passes, e-means and o-means end 0.3% to 1.2% below Lloyd@25 at every k. We do not know why."
+    - "How a jet is turned into numbers matters. Using the published columns as they are (800 features, k = 4,096 only), neither method reached Lloyd@25 in 12.8 passes and both stayed 6% to 11% above it."
+  caveats:
+    - "On the 50-particle version, all 3 seeds were already at or below Lloyd@25 after one pass at k = 16,384, so those costs are upper bounds, not measurements."
+    - "On the published columns Lloyd itself was still 8% to 13% above its own 25-iteration error after 10 iterations, so that comparison is against a method that had not settled. That version also has 160 always-zero features and one feature filled in only 3 jets that reaches a z-score of 1,632."
+    - "Simulated jets from one setup, 3 seeds, one machine. No significance tests. The published files contain exact duplicate jets, removed from the test set."
+    - "We did not analyse what the clusters mean (for example how they relate to the top-or-QCD label)."
+    - "The o-means index settings change with k, so its savings across k mix two effects."

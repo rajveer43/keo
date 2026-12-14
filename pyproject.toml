@@ -53,6 +53,10 @@ dependencies = [
   "typing_extensions>=4; python_version<'3.9'",
 ]
 
+[project.optional-dependencies]
+# only scripts/build_top_jets.py needs it: the Top Quark Tagging source files are blosc compressed
+physics = ["hdf5plugin>=4"]
+
 [project.scripts]
 keo = "keo.cli:app"
 
